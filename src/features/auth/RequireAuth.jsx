@@ -1,0 +1,33 @@
+import { Navigate, Outlet, useLocation } from 'react-router'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
+import { useAuth } from './AuthProvider'
+
+// Route guard. <RequireAuth /> = any signed-in user; <RequireAuth role="admin" /> = admins only.
+export function RequireAuth({ role }) {
+  const { session, profile, loading, error, signOut } = useAuth()
+  const location = useLocation()
+
+  if (loading) {
+    return (
+      <div className="grid min-h-dvh place-items-center" aria-busy="true">
+        <Spinner className="size-6" />
+      </div>
+    )
+  }
+  if (!session) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  if (error) {
+    return (
+      <div className="mx-auto grid min-h-dvh max-w-sm place-content-center gap-4 px-4">
+        <Alert variant="error">
+          <AlertTitle>Couldn't load your account</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+        <Button variant="outline" onClick={signOut}>Sign out and try again</Button>
+      </div>
+    )
+  }
+  if (role && profile.role !== role) return <Navigate to="/" replace />
+  return <Outlet />
+}
