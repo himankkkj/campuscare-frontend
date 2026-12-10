@@ -3,6 +3,7 @@ import { LoginPage } from '@/features/auth/LoginPage'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import { AppShell } from '@/features/shell/AppShell'
 import { FeedPage } from '@/features/feed/FeedPage'
+import { ReportPage } from '@/features/report/ReportPage'
 import { ComingSoon } from '@/features/shell/ComingSoon'
 
 export const router = createBrowserRouter([
@@ -19,7 +20,7 @@ export const router = createBrowserRouter([
           },
           {
             path: '/report',
-            element: <ComingSoon title="Report an issue" description="Photo, building, floor and spot, in under a minute. Coming in Step 2." />,
+            element: <ReportPage />,
           },
           {
             path: '/my-issues',
