@@ -107,12 +107,11 @@ describe('People: white-box', () => {
     let dialog = await screen.findByRole('dialog')
     await user.type(within(dialog).getByLabelText('Email addresses'), 's3@kletech.ac.in new@gmail.com{Enter}')
     await user.keyboard('{Enter}') // empty draft + valid chips: Enter sends
-    await waitFor(() => expect(toastManager.add).toHaveBeenCalledWith({ type: 'success', title: '1 promoted now, 1 invited, 1 already admin' }))
+    expect(await within(dialog).findByRole('status')).toHaveTextContent('1 promoted now, 1 invited, 1 already admin.')
 
+    // "Invite more" goes back to an empty form; this time the server refuses.
     api.mockImplementation((path) => (path === '/admin/invites' ? Promise.reject(new Error('Too many invites')) : Promise.resolve(respond(path))))
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    await user.click(screen.getByRole('button', { name: 'Invite admins' }))
-    dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Invite more' }))
     await user.type(within(dialog).getByLabelText('Email addresses'), 'x@gmail.com ')
     await user.click(within(dialog).getByRole('button', { name: 'Invite admin' }))
     await waitFor(() => expect(toastManager.add).toHaveBeenCalledWith({ type: 'error', title: "Invites weren't sent", description: 'Too many invites' }))

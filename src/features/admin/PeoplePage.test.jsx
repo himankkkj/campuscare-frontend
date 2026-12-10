@@ -135,6 +135,9 @@ describe('PeoplePage', () => {
     expect(within(dialog).getByText(/already has an account and becomes admin/)).toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: 'Invite 2 admins' }))
     expect(api).toHaveBeenCalledWith('/admin/invites', { method: 'POST', body: JSON.stringify({ emails: ['01fe25bcs001@kletech.ac.in', 'new@gmail.com'] }) })
+    // The bird takes it from here; the dialog says what the server did.
+    expect(await within(dialog).findByRole('status')).toHaveTextContent('Invites sent1 invited. Invited people become admin when they first sign in.')
+    await user.click(within(dialog).getByRole('button', { name: 'Done' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 })

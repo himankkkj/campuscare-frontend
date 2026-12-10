@@ -162,8 +162,8 @@ export function PeoplePage() {
         r.invited.length && `${r.invited.length} invited`,
         r.already.length && `${r.already.length} already admin`,
       ].filter(Boolean)
-      toastManager.add({ type: 'success', title: parts.join(', ') })
       people.reload()
+      return parts.join(', ') // shown by the dialog's "sent" view
     } catch (err) {
       toastManager.add({ type: 'error', title: "Invites weren't sent", description: err.message })
       throw err
