@@ -1,7 +1,7 @@
 // One issue: the full post, its status timeline, the "fix" photos and the comment thread.
 // Post and comments use the devl.dev "Team Chat" message/thread layout; the timeline follows
 // devl's incident status timeline; the comment box is Team Chat's composer.
-import { FlagIcon, SendHorizontalIcon } from 'lucide-react'
+import { CheckIcon, FlagIcon, RotateCcwIcon, SendHorizontalIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useParams } from 'react-router'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -14,7 +14,7 @@ import { IssuePost } from '@/features/feed/IssuePost'
 import { STATUS } from '@/features/feed/status'
 import { PAGE, PageHeader } from '@/features/shell/PageHeader'
 import { api } from '@/lib/api'
-import { timeAgo } from '@/lib/format'
+import { initials, timeAgo } from '@/lib/format'
 import { useApi } from '@/lib/use-api'
 import { cn } from '@/lib/utils'
 
@@ -25,11 +25,76 @@ const REASONS = [
   { id: 'duplicate', label: 'Duplicate of another issue' },
 ]
 
-const initials = (name) => {
-  const words = name.split(/[\s._-]+/).filter(Boolean)
-  return (words.length > 1 ? words.map((w) => w[0]).join('') : name).slice(0, 2).toUpperCase()
-}
 const when = (d) => new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+const AUTO_CLOSE_DAYS = 7 // matches close_stale_fixes() in the database
+
+// Shown to the reporter once an admin marks the issue fixed: they have the final say.
+function FixCheck({ issue, onSettle }) {
+  const [reopening, setReopening] = useState(false)
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(null) // 'confirm' | 'reopen'
+  const closesOn = new Date(new Date(issue.fixed_at).getTime() + AUTO_CLOSE_DAYS * 86400_000).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+
+  async function settle(kind) {
+    setBusy(kind)
+    try {
+      await onSettle(kind, kind === 'reopen' ? note.trim() : undefined)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <section aria-label="Is it fixed?" className="mx-3 mt-4 rounded-xl border border-brand/40 bg-brand/8 p-4">
+      <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
+        <div className="min-w-0 flex-1">
+          <h3 className="font-semibold">An admin marked this fixed. Is it?</h3>
+          <p className="mt-0.5 text-pretty text-muted-foreground text-xs">
+            You reported it, so you have the final say. If you don't answer, it closes on {closesOn}.
+          </p>
+        </div>
+        {!reopening && (
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" onClick={() => setReopening(true)}>
+              <RotateCcwIcon aria-hidden="true" />
+              Still broken
+            </Button>
+            <Button size="sm" loading={busy === 'confirm'} onClick={() => settle('confirm')}>
+              <CheckIcon aria-hidden="true" />
+              Yes, it's fixed
+            </Button>
+          </div>
+        )}
+      </div>
+      {reopening && (
+        <div className="mt-3 flex flex-col gap-2">
+          <label htmlFor="reopen-note" className="font-medium text-xs">
+            What's still wrong? <span className="font-normal text-muted-foreground">(optional, posted as a comment)</span>
+          </label>
+          <textarea
+            id="reopen-note"
+            autoFocus
+            rows={2}
+            maxLength={1000}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="e.g. The tap still drips at night"
+            className="w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-sm leading-6 shadow-xs/5 outline-none [field-sizing:content] placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/24 dark:bg-input/32"
+          />
+          <div className="flex justify-end gap-2">
+            <Button size="sm" variant="ghost" onClick={() => setReopening(false)}>
+              Cancel
+            </Button>
+            <Button size="sm" variant="destructive-outline" loading={busy === 'reopen'} onClick={() => settle('reopen')}>
+              <RotateCcwIcon aria-hidden="true" />
+              Reopen issue
+            </Button>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}
 
 function Timeline({ issue }) {
   const events = [{ status: 'reported', changed_at: issue.created_at, by: 'Reporter' }, ...issue.timeline]
@@ -164,6 +229,20 @@ export function IssuePage() {
     issue.setData((d) => ({ ...d, comments: [...d.comments, created] }))
   }
 
+  async function settle(kind, note) {
+    try {
+      await api(`/issues/${id}/${kind}`, { method: 'POST', body: JSON.stringify(note ? { note } : {}) })
+      toastManager.add(
+        kind === 'confirm'
+          ? { type: 'success', title: 'Thanks for confirming', description: 'The issue is closed.' }
+          : { type: 'success', title: 'Issue reopened', description: 'It is back in the admin queue.' },
+      )
+      issue.reload()
+    } catch (err) {
+      toastManager.add({ type: 'error', title: "That didn't save", description: err.message })
+    }
+  }
+
   async function report(reason) {
     try {
       await api(`/issues/${id}/report`, { method: 'POST', body: JSON.stringify({ reason }) })
@@ -225,6 +304,8 @@ export function IssuePage() {
           {data && (
             <>
               <IssuePost full issue={{ ...data, photo_url: data.photos.find((p) => p.kind === 'report')?.url }} onVote={vote} />
+
+              {data.mine && data.status === 'fixed' && <FixCheck issue={data} onSettle={settle} />}
 
               <div className="grid gap-3 px-3 pt-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                 <Timeline issue={data} />

@@ -17,12 +17,13 @@ export function useApi(path) {
   }, [path, nonce])
 
   const current = state.path === path
+  const reload = useCallback(() => setNonce((n) => n + 1), [])
   const setData = useCallback((fn) => setState((s) => ({ ...s, data: typeof fn === 'function' ? fn(s.data) : fn })), [])
   return {
     data: current ? state.data : undefined,
     error: current ? state.error : null,
     loading: Boolean(path) && !current,
-    reload: () => setNonce((n) => n + 1),
+    reload,
     setData,
   }
 }

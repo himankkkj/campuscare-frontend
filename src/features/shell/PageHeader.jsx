@@ -2,6 +2,7 @@ import { ChevronRightIcon, MenuIcon, PanelLeftIcon } from 'lucide-react'
 import { Link, useOutletContext } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip'
+import { NotificationBell } from '@/features/notifications/NotificationBell'
 import { cn } from '@/lib/utils'
 
 // Content column every page sits in, after devl.dev "Inset Shell": centred, roomy on desktop.
@@ -60,6 +61,7 @@ export function PageHeader({ title, crumbs = [], children }) {
         </ol>
       </nav>
       {children}
+      {openNav && <NotificationBell />}
     </header>
   )
 }

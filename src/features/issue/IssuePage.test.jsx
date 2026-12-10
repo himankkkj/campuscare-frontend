@@ -97,4 +97,43 @@ describe('IssuePage', () => {
     renderIssue()
     expect(await screen.findByRole('alert')).toHaveTextContent("doesn't exist or has been removed")
   })
+
+  describe('when an admin marks it fixed', () => {
+    beforeEach(() => {
+      Object.assign(issue, { status: 'fixed', fixed_at: '2026-12-10T10:00:00Z' })
+    })
+
+    test('the reporter is asked, with the auto-close date; others are not', async () => {
+      renderIssue()
+      await screen.findByRole('heading', { level: 2, name: 'Tap leak' })
+      expect(screen.queryByRole('region', { name: 'Is it fixed?' })).not.toBeInTheDocument()
+      issue.mine = true
+      document.body.innerHTML = ''
+      renderIssue()
+      const ask = await screen.findByRole('region', { name: 'Is it fixed?' })
+      expect(ask).toHaveTextContent('it closes on 17 Dec')
+    })
+
+    test('"Yes, it\'s fixed" confirms and reloads', async () => {
+      issue.mine = true
+      api.mockImplementation((path, opts) => (path === '/issues/1/confirm' ? Promise.resolve({ status: 'closed' }) : Promise.resolve(issue)))
+      const user = userEvent.setup()
+      renderIssue()
+      await user.click(await screen.findByRole('button', { name: "Yes, it's fixed" }))
+      expect(api).toHaveBeenCalledWith('/issues/1/confirm', { method: 'POST', body: '{}' })
+      await waitFor(() => expect(api.mock.calls.filter(([p, o]) => p === '/issues/1' && !o)).toHaveLength(2))
+    })
+
+    test('"Still broken" asks what is wrong, then reopens with that note', async () => {
+      issue.mine = true
+      api.mockImplementation((path) => (path === '/issues/1/reopen' ? Promise.resolve({ status: 'reopened' }) : Promise.resolve(issue)))
+      const user = userEvent.setup()
+      renderIssue()
+      await user.click(await screen.findByRole('button', { name: 'Still broken' }))
+      await user.type(screen.getByLabelText(/What's still wrong/), 'Drips at night')
+      await user.click(screen.getByRole('button', { name: 'Reopen issue' }))
+      expect(api).toHaveBeenCalledWith('/issues/1/reopen', { method: 'POST', body: JSON.stringify({ note: 'Drips at night' }) })
+      expect(toastManager.add).toHaveBeenCalledWith(expect.objectContaining({ title: 'Issue reopened' }))
+    })
+  })
 })
