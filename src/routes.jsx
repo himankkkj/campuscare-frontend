@@ -1,4 +1,5 @@
 import { Navigate, createBrowserRouter } from 'react-router'
+import { AdminQueuePage } from '@/features/admin/AdminQueuePage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import { AppShell } from '@/features/shell/AppShell'
@@ -37,7 +38,7 @@ export const router = createBrowserRouter([
             children: [
               {
                 path: '/admin',
-                element: <ComingSoon title="Priority queue" description="Issues ranked by votes, age and severity, ready to assign. Coming in Step 4." />,
+                element: <AdminQueuePage />,
               },
             ],
           },
