@@ -199,9 +199,8 @@ export function IssuePage() {
     issue.setData((d) => ({ ...d, ...result }))
   }
 
-  // parentId: answering a comment (the reply box), otherwise a new top-level comment.
-  async function comment(body, parentId) {
-    const created = await api(`/issues/${id}/comments`, { method: 'POST', body: JSON.stringify(parentId ? { body, parentId } : { body }) })
+  async function comment(body) {
+    const created = await api(`/issues/${id}/comments`, { method: 'POST', body: JSON.stringify({ body }) })
     issue.setData((d) => ({ ...d, comments: [...d.comments, created] }))
   }
 
@@ -297,7 +296,7 @@ export function IssuePage() {
                 )}
               </div>
 
-              <Comments comments={data.comments} onReply={comment} />
+              <Comments comments={data.comments} />
             </>
           )}
           </div>
