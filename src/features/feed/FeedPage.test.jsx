@@ -58,9 +58,9 @@ describe('FeedPage', () => {
   test('sort tabs refetch with the chosen order', async () => {
     renderFeed()
     await screen.findByRole('article', { name: 'Loose wire' })
-    await userEvent.click(screen.getByRole('radio', { name: 'Top' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'Top' }))
     await waitFor(() => expect(api).toHaveBeenCalledWith('/issues?sort=top'))
-    expect(screen.getByRole('radio', { name: 'Top' })).toBeChecked()
+    expect(screen.getByRole('tab', { name: 'Top' })).toHaveAttribute('aria-selected', 'true')
   })
 
   test('a building link filters the feed and titles the page', async () => {
@@ -91,7 +91,7 @@ describe('FeedPage', () => {
     issues = []
     renderFeed()
     expect(await screen.findByText('No issues here yet')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('link', { name: 'Report an issue' }))
+    await userEvent.click(screen.getAllByRole('link', { name: 'Report an issue' })[0]) // the empty state's; the side card has one too
     expect(screen.getByText('Report page')).toBeInTheDocument()
   })
 

@@ -177,7 +177,7 @@ function Composer({ onSend }) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl shrink-0 px-4 pt-1 pb-3 md:px-8">
+    <div className="mx-auto w-full max-w-[664px] shrink-0 px-4 pt-1 pb-3 md:px-8">
       {error && <p className="px-1 pb-1.5 text-destructive-foreground text-xs">{error}</p>}
       <div className="rounded-2xl border bg-card shadow-xs/5 transition-shadow focus-within:border-ring/60 focus-within:ring-3 focus-within:ring-ring/16">
         <textarea
@@ -278,7 +278,7 @@ export function IssuePage() {
       </PageHeader>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className={PAGE}>
+        <div className={cn(PAGE, 'max-w-[664px]')}>
           <div className="-mx-3 flex flex-col">
           {issue.loading && (
             <div aria-busy="true" aria-label="Loading issue" className="flex gap-3 px-3">
@@ -307,7 +307,7 @@ export function IssuePage() {
 
               {data.mine && data.status === 'fixed' && <FixCheck issue={data} onSettle={settle} />}
 
-              <div className="grid gap-3 px-3 pt-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+              <div className="grid gap-3 px-3 pt-4">
                 <Timeline issue={data} />
                 {data.photos.some((p) => p.kind === 'after') && (
                   <section aria-label="Fix photos" className="rounded-xl border bg-card p-4 shadow-xs/5">
