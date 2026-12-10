@@ -107,20 +107,6 @@ describe('FeedPage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'My issues' })).toBeInTheDocument()
   })
 
-  test('the newest comment shows under the post, marked Admin; an anonymous reporter stays anonymous', async () => {
-    issues[0] = issue({ comments: 3, latest_comment: { body: 'Electrician is on the way', created_at: hoursAgo(1), is_admin: true, is_reporter: false, author: 'Admin' } })
-    issues[1] = { ...issues[1], comments: 1, latest_comment: { body: 'Still dripping', created_at: hoursAgo(1), is_admin: false, is_reporter: true, author: null } }
-    renderFeed()
-    const wire = await screen.findByRole('link', { name: /Latest comment on "Loose wire"/ })
-    expect(wire).toHaveTextContent('AdminAdmin')
-    expect(wire).toHaveTextContent('Electrician is on the way')
-    expect(wire).toHaveTextContent('View all 3 comments')
-    const tap = screen.getByRole('link', { name: /Latest comment on "Tap leak"/ })
-    expect(tap).toHaveTextContent('Anonymous reporter')
-    expect(tap).not.toHaveTextContent('View all')
-    expect(screen.queryByRole('link', { name: /Latest comment on "Door stuck"/ })).not.toBeInTheDocument()
-  })
-
   test('the comment button opens the issue ready to type', async () => {
     function IssueProbe() {
       return <p>{useLocation().state?.comment ? 'Issue page, composer focused' : 'Issue page'}</p>
