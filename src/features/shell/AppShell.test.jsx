@@ -71,8 +71,10 @@ describe('AppShell + Sidebar', () => {
   test('account menu shows who is signed in and signs out', async () => {
     const { signOut } = renderShell(student)
     await userEvent.click(screen.getByRole('button', { name: /Account: 01fe25bcs385/ }))
-    expect(await screen.findByText('Computer Science · 2025-2029', { selector: 'div span' })).toBeInTheDocument()
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Sign out' }))
+    // The account button shows the same branch/batch line, so look inside the open menu only.
+    const menu = await screen.findByRole('menu')
+    expect(within(menu).getByText('Computer Science · 2025-2029')).toBeInTheDocument()
+    await userEvent.click(within(menu).getByRole('menuitem', { name: 'Sign out' }))
     expect(signOut).toHaveBeenCalled()
   })
 })
