@@ -22,12 +22,6 @@ export const floorLabel = (floor) => (floor === 0 ? 'Ground floor' : `Floor ${fl
 // A length of time in hours, as "5h" or "3d"; "—" when there is nothing to measure yet.
 export const hoursLabel = (h) => (h == null ? '—' : h < 48 ? `${h}h` : `${Math.round(h / 24)}d`)
 
-// "Asha Kulkarni" -> "AK"; a single word such as a roll number "01fe25bcs385" -> "01".
-export const initials = (name) => {
-  const words = name.split(/[\s._-]+/).filter(Boolean)
-  return (words.length > 1 ? words.map((w) => w[0]).join('') : name).slice(0, 2).toUpperCase()
-}
-
 // timeAgo as a phrase: "just now", "5m ago", or a date once it's older than a month.
 export const ago = (date, now) => {
   const t = timeAgo(date, now)

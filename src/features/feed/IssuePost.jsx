@@ -5,8 +5,8 @@ import { ArrowBigUpIcon, CheckIcon, ClockAlertIcon, MapPinIcon, MessageCircleIco
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { floorLabel, initials, timeAgo } from '@/lib/format'
+import { DitherAvatar } from '@/components/ui/dither-avatar'
+import { floorLabel, timeAgo } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { STATUS, categoryTone } from './status'
 
@@ -15,25 +15,13 @@ const press = 'transition-[color,background-color,box-shadow,scale,opacity] dura
 const chip = 'inline-flex h-6 items-center gap-1.5 rounded-full border bg-background px-2 text-xs dark:bg-input/32'
 
 // Same person, same colour, everywhere.
-const AVATARS = [
-  'from-amber-300 to-orange-500',
-  'from-rose-300 to-pink-500',
-  'from-violet-400 to-indigo-500',
-  'from-teal-300 to-emerald-500',
-  'from-sky-300 to-blue-500',
-  'from-fuchsia-300 to-purple-500',
-  'from-emerald-300 to-teal-600',
-]
-const hue = (s) => AVATARS[[...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0) % AVATARS.length]
-
 // Also used by the issue page's comments, so a person looks the same everywhere.
 export function AuthorAvatar({ name, className = 'size-10' }) {
+  if (name) return <DitherAvatar decorative name={name} className={className} />
   return (
-    <Avatar className={cn('shrink-0', className)}>
-      <AvatarFallback className={cn('font-semibold text-xs', name ? cn('bg-gradient-to-br text-white', hue(name)) : 'bg-muted text-muted-foreground')}>
-        {name ? initials(name) : <UserRoundIcon className="size-4" aria-hidden="true" />}
-      </AvatarFallback>
-    </Avatar>
+    <span aria-hidden="true" className={cn('inline-flex shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground', className)}>
+      <UserRoundIcon className="size-4" />
+    </span>
   )
 }
 

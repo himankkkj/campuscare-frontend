@@ -1,9 +1,8 @@
 import { ChevronsUpDownIcon, LogOutIcon } from 'lucide-react'
 import { ThemeToggle } from '@/components/theme-toggle'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { DitherAvatar } from '@/components/ui/dither-avatar'
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from '@/components/ui/menu'
 import { useAuth } from '@/features/auth/AuthProvider'
-import { initials } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 
@@ -18,9 +17,7 @@ export function AccountMenu({ collapsed = false }) {
         aria-label={`Account: ${profile.name}`}
         className="flex h-12 w-full cursor-pointer items-center gap-2.5 overflow-hidden rounded-xl px-1.5 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-accent"
       >
-        <Avatar className="size-7 shrink-0">
-          <AvatarFallback className="bg-brand/20 text-brand-ink text-xs">{initials(profile.name)}</AvatarFallback>
-        </Avatar>
+        <DitherAvatar decorative name={profile.name} className="size-7" />
         <span className={cn('flex min-w-0 flex-1 flex-col transition-opacity duration-200', collapsed && 'opacity-0')}>
           <span className="truncate font-medium text-sm leading-tight">{profile.name}</span>
           <span className="truncate text-muted-foreground text-xs leading-tight">{detail}</span>

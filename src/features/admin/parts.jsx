@@ -1,8 +1,7 @@
 // Pieces shared by the admin pages, after devl.dev "Admin Users":
 // a stat strip, segmented filter tabs with counts, and sortable column headers.
 import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { initials } from '@/lib/format'
+import { DitherAvatar } from '@/components/ui/dither-avatar'
 import { LiquidSegments } from '@/components/ui/liquid-segments'
 import { cn } from '@/lib/utils'
 
@@ -91,24 +90,9 @@ export function SortHeader({ id, label, sort, onSort, align, asc = false, classN
   )
 }
 
-// Avatar with a colour picked from the email, so the same person always looks the same.
-const TONES = [
-  'bg-orange-500/16 text-orange-800 dark:bg-orange-400/18 dark:text-orange-200',
-  'bg-teal-500/16 text-teal-800 dark:bg-teal-400/18 dark:text-teal-200',
-  'bg-violet-500/16 text-violet-800 dark:bg-violet-400/18 dark:text-violet-200',
-  'bg-sky-500/16 text-sky-800 dark:bg-sky-400/18 dark:text-sky-200',
-  'bg-rose-500/16 text-rose-800 dark:bg-rose-400/18 dark:text-rose-200',
-  'bg-amber-500/20 text-amber-900 dark:bg-amber-400/18 dark:text-amber-200',
-  'bg-emerald-500/16 text-emerald-800 dark:bg-emerald-400/18 dark:text-emerald-200',
-]
-const tone = (s) => TONES[[...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0) % TONES.length]
-
+// Same face as on their posts and comments: drawn from the display name.
 export function PersonAvatar({ person, size = 'size-8' }) {
-  return (
-    <Avatar className={cn(size, 'shrink-0', person.banned && 'opacity-80 grayscale')}>
-      <AvatarFallback className={cn('font-semibold text-xs', tone(person.email))}>{initials(person.name || person.email.split('@')[0])}</AvatarFallback>
-    </Avatar>
-  )
+  return <DitherAvatar decorative name={person.name || person.email.split('@')[0]} className={cn(size, person.banned && 'opacity-80 grayscale')} />
 }
 
 // Tactile feedback on press, as in devl.
