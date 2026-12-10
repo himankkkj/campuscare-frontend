@@ -55,15 +55,15 @@ export function NotificationBell() {
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        render={<Button size="icon-sm" variant="ghost" className="relative" aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'} />}
-      >
-        {/* devl's Drip Badge: drips when a new notification arrives, splits off a bead as they're read,
-            and tells screen readers when the count changes. */}
-        <DripBadge count={unread} tone="brand">
+      {/* devl's Drip Badge on the button's corner: drips when a new notification arrives, splits off a
+          bead as they're read, and tells screen readers when the count changes. */}
+      <DripBadge count={unread} tone="brand">
+        <PopoverTrigger
+          render={<Button size="icon-sm" variant="ghost" aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'} />}
+        >
           <BellIcon />
-        </DripBadge>
-      </PopoverTrigger>
+        </PopoverTrigger>
+      </DripBadge>
       <PopoverPopup align="end" className="w-[min(22rem,calc(100vw-1.5rem))] p-0">
         <div className="flex items-center justify-between gap-2 border-b px-4 py-2.5">
           <PopoverTitle className="font-semibold text-sm">Notifications</PopoverTitle>
