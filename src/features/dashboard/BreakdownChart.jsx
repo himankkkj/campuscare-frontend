@@ -96,9 +96,11 @@ export function BreakdownChart({ months }) {
 
   return (
     <figure className="flex flex-col gap-4">
+      {/* The heading has a fixed basis, so whether the controls wrap depends on the card's width,
+          never on the words or the number (switching Reported/Fixed used to make them jump). */}
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1.5">
-          <span className="text-muted-foreground text-sm">
+        <div className="flex min-w-0 grow basis-40 flex-col gap-1.5">
+          <span className="truncate text-muted-foreground text-sm">
             {measure.label} by {slice.label.toLowerCase()}
           </span>
           <Roll className="font-heading font-semibold text-3xl tracking-tight" text={String(shownTotal)} instant={scrubbing} />
@@ -106,7 +108,7 @@ export function BreakdownChart({ months }) {
             {column === null ? `${periods[0].label} – ${periods.at(-1).label}` : periods[column].label}
           </span>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           <LiquidSegments
             aria-label="Measure"
             size="sm"

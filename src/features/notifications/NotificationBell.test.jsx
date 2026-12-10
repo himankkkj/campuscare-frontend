@@ -59,6 +59,13 @@ describe('NotificationBell', () => {
     await user.click(await screen.findByRole('button', { name: 'Mark all read' }))
     expect(api).toHaveBeenCalledWith('/notifications/read', { method: 'POST', body: '{}' })
     await waitFor(() => expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument())
+    expect(screen.getByText('No unread notifications')).toBeInTheDocument() // the drip badge tells screen readers
+  })
+
+  test('the drip badge shows the count and announces it', async () => {
+    renderBell()
+    expect(await screen.findByText('2 unread')).toHaveAttribute('aria-live', 'polite')
+    expect(screen.getByText('2', { selector: 'span' })).toBeInTheDocument()
   })
 
   test('nothing yet explains what will show up here', async () => {

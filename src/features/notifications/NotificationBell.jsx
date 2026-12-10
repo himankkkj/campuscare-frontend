@@ -4,6 +4,7 @@ import { BellIcon, CheckCheckIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
+import { DripBadge } from '@/components/ui/drip-badge'
 import { Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from '@/components/ui/popover'
 import { STATUS } from '@/features/feed/status'
 import { api } from '@/lib/api'
@@ -57,11 +58,11 @@ export function NotificationBell() {
       <PopoverTrigger
         render={<Button size="icon-sm" variant="ghost" className="relative" aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'} />}
       >
-        <BellIcon />
-        {unread > 0 && (
-          // A dot, as in devl's Inset Shell; the count is in the button's name and the popover.
-          <span aria-hidden="true" className="absolute top-1.5 right-1.5 size-2 rounded-full bg-brand ring-2 ring-background" />
-        )}
+        {/* devl's Drip Badge: drips when a new notification arrives, splits off a bead as they're read,
+            and tells screen readers when the count changes. */}
+        <DripBadge count={unread} tone="brand">
+          <BellIcon />
+        </DripBadge>
       </PopoverTrigger>
       <PopoverPopup align="end" className="w-[min(22rem,calc(100vw-1.5rem))] p-0">
         <div className="flex items-center justify-between gap-2 border-b px-4 py-2.5">

@@ -140,7 +140,7 @@ export function TrendChart({ weeks }) {
   return (
     <figure className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1.5">
+        <div className="flex min-w-0 grow basis-40 flex-col gap-1.5">
           <span className="text-muted-foreground text-sm">Issues fixed</span>
           <Roll className="font-heading font-semibold text-3xl tracking-tight" text={String(fixed)} instant={scrubbing} />
           <div className="flex flex-wrap items-center gap-2 text-xs">
