@@ -36,68 +36,105 @@ function AuthorAvatar({ name }) {
   )
 }
 
-// A number that rolls up or down when it changes, like the Profile's like count.
-function Count({ value }) {
-  const reduce = useReducedMotion()
-  // Remember the last value to know which way to roll (React's "previous value" pattern).
-  const [last, setLast] = useState(value)
-  const [dir, setDir] = useState(1)
-  if (value !== last) {
-    setDir(value > last ? 1 : -1)
-    setLast(value)
-  }
+// ---- "Me too", after devl.dev "Like Burst": the arrow squeezes and pops full with a thin
+// ring and a flick of sparks, the count rolls digit by digit like an odometer, and taking
+// the vote back fades quietly. In the brand lime instead of a red heart.
+const out = [0.22, 1, 0.36, 1]
+const SPARKS = Array.from({ length: 8 }, (_, i) => i * 45)
+
+function Burst() {
   return (
-    <span className="relative inline-flex h-4 min-w-[1ch] overflow-hidden tabular-nums">
-      <AnimatePresence initial={false} mode="popLayout">
+    <span aria-hidden="true" className="pointer-events-none absolute inset-0">
+      <motion.span
+        className="absolute inset-0 rounded-full border-[1.5px] border-brand-ink"
+        initial={{ scale: 1, opacity: 0 }}
+        animate={{ scale: 2.1, opacity: [0, 0.7, 0] }}
+        transition={{ duration: 0.5, delay: 0.08, ease: out, opacity: { duration: 0.5, delay: 0.08, times: [0, 0.1, 1] } }}
+      />
+      {SPARKS.map((angle, i) => (
+        <span key={angle} className="absolute top-1/2 left-1/2" style={{ transform: `rotate(${angle}deg)` }}>
+          <motion.span
+            className={cn('absolute -mt-0.5 -ml-px block w-0.5 rounded-full', i % 2 ? 'h-1 bg-amber-400 dark:bg-amber-300' : 'h-1.5 bg-brand-ink')}
+            initial={{ y: -10, opacity: 0, scaleY: 1 }}
+            animate={{ y: i % 2 ? -16 : -19, opacity: [0, 1, 0], scaleY: 0.3 }}
+            transition={{ duration: 0.4, delay: 0.1, ease: out, opacity: { duration: 0.4, delay: 0.1, times: [0, 0.12, 1] } }}
+          />
+        </span>
+      ))}
+    </span>
+  )
+}
+
+// One digit of the odometer. Higher places start a beat later, so 9 → 10 rolls in order.
+function Digit({ char, up, place, reduce }) {
+  return (
+    <span className="relative inline-flex overflow-hidden">
+      <AnimatePresence custom={up} initial={false} mode="popLayout">
         <motion.span
-          key={value}
-          initial={reduce ? { opacity: 0 } : { y: dir * 12, opacity: 0 }}
+          key={char}
+          custom={up}
+          initial={reduce ? { opacity: 0 } : { y: up ? '100%' : '-100%', opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          exit={reduce ? { opacity: 0 } : { y: dir * -12, opacity: 0 }}
-          transition={{ duration: 0.18, ease }}
+          exit="exit"
+          variants={{ exit: (rising) => (reduce ? { opacity: 0 } : { y: rising ? '-100%' : '100%', opacity: 0 }) }}
+          transition={{ duration: 0.22, delay: reduce ? 0 : place * 0.035, ease: out }}
         >
-          {value}
+          {char}
         </motion.span>
       </AnimatePresence>
     </span>
   )
 }
 
-// "Me too": the upvote. Pops and rings when you add yours.
+function RollingCount({ value, up, reduce }) {
+  const chars = [...value.toLocaleString('en-IN')]
+  return (
+    <span className="inline-flex tabular-nums">
+      {chars.map((char, i) => {
+        const place = chars.length - 1 - i
+        return <Digit key={place} char={char} place={place} up={up} reduce={reduce} />
+      })}
+    </span>
+  )
+}
+
 export function VoteButton({ voted, upvotes, onVote, title }) {
   const reduce = useReducedMotion()
-  const [pop, setPop] = useState(0)
+  const [bursts, setBursts] = useState(0)
   return (
     <button
       type="button"
       aria-pressed={voted}
       aria-label={`${voted ? 'Remove your vote from' : 'Me too: upvote'} "${title}", ${upvotes} ${upvotes === 1 ? 'vote' : 'votes'}`}
       onClick={() => {
-        if (!voted && !reduce) setPop((p) => p + 1)
+        if (!voted && !reduce) setBursts((n) => n + 1)
         onVote()
       }}
       className={cn(
-        'relative z-10 flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-2 text-xs outline-none hover:bg-brand/12 hover:text-brand-ink focus-visible:ring-2 focus-visible:ring-ring',
-        press,
+        'relative z-10 inline-flex h-8 cursor-pointer select-none items-center gap-1.5 rounded-full px-2 text-xs outline-none transition-[color,background-color,scale] duration-150 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.96] [@media(hover:hover)]:hover:bg-brand/12 [@media(hover:hover)]:hover:text-brand-ink',
         voted && 'font-medium text-brand-ink',
       )}
     >
-      <span className="relative flex size-4 items-center justify-center">
-        <motion.span key={pop} animate={pop ? { scale: [1, 1.3, 1] } : undefined} transition={{ duration: 0.32, times: [0, 0.4, 1], ease }}>
-          <ArrowBigUpIcon className={cn('size-4 transition-[fill] duration-150', voted && 'fill-current')} aria-hidden="true" />
-        </motion.span>
-        {pop > 0 && (
+      <span className="relative grid size-[18px] place-items-center">
+        <motion.span
+          key={voted ? `on-${bursts}` : 'off'}
+          className="grid place-items-center"
+          animate={voted && !reduce && bursts ? { scale: [1, 0.74, 1.14, 1] } : { scale: 1 }}
+          transition={voted ? { duration: 0.42, times: [0, 0.22, 0.62, 1], ease: ['easeOut', out, 'easeInOut'] } : { duration: 0.15 }}
+        >
+          <ArrowBigUpIcon className="size-[18px]" strokeWidth={2} aria-hidden="true" />
           <motion.span
-            key={`ring-${pop}`}
-            aria-hidden="true"
-            className="absolute inset-0 rounded-full border-2 border-brand-ink"
-            initial={{ scale: 0.6, opacity: 0.8 }}
-            animate={{ scale: 1.9, opacity: 0 }}
-            transition={{ duration: 0.4, ease }}
-          />
-        )}
+            className="absolute inset-0 grid place-items-center text-brand-ink"
+            initial={false}
+            animate={voted ? { opacity: 1, scale: 1 } : { opacity: 0, scale: reduce ? 1 : 0.9 }}
+            transition={voted ? { duration: 0.2, delay: reduce ? 0 : 0.08, ease: out } : { duration: 0.18, ease: 'easeOut' }}
+          >
+            <ArrowBigUpIcon className="size-[18px] fill-current" strokeWidth={2} aria-hidden="true" />
+          </motion.span>
+        </motion.span>
+        {voted && bursts > 0 && !reduce && <Burst key={bursts} />}
       </span>
-      <Count value={upvotes} />
+      <RollingCount value={upvotes} up={voted} reduce={reduce} />
       <span className="hidden sm:inline">Me too</span>
     </button>
   )
