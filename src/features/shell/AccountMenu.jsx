@@ -3,13 +3,9 @@ import { ThemeToggle } from '@/components/theme-toggle'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from '@/components/ui/menu'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { initials } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
-// "Asha Kulkarni" -> "AK"; a single word such as a roll number "01fe25bcs385" -> "01".
-export const initials = (name) => {
-  const words = name.split(/[\s._-]+/).filter(Boolean)
-  return (words.length > 1 ? words.map((w) => w[0]).join('') : name).slice(0, 2).toUpperCase()
-}
 
 // Who is signed in, their role/batch, theme and sign out. `collapsed` (icon rail) fades the text out.
 export function AccountMenu({ collapsed = false }) {
