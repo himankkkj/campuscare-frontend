@@ -31,7 +31,13 @@ export function AccountMenu({ collapsed = false }) {
         </span>
         <ChevronsUpDownIcon className={cn('size-4 shrink-0 text-muted-foreground', collapsed && 'opacity-0')} aria-hidden="true" />
       </MenuTrigger>
-      <MenuPopup align="start" side="top" className="w-64">
+      <MenuPopup
+        align={collapsed ? 'end' : 'start'}
+        side={collapsed ? 'right' : 'top'}
+        sideOffset={collapsed ? 10 : 4}
+        // Same width as the account button, so it never spills past the sidebar.
+        className={collapsed ? 'w-64' : 'w-(--anchor-width)'}
+      >
         <div className="flex flex-col gap-0.5 px-2 py-1.5">
           <span className="truncate font-medium text-sm">{profile.name}</span>
           <span className="truncate text-muted-foreground text-xs">{profile.email}</span>
