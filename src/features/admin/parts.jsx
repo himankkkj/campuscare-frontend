@@ -9,6 +9,17 @@ import { cn } from '@/lib/utils'
 const ring = 'outline-none focus-visible:ring-2 focus-visible:ring-ring'
 const spring = { type: 'spring', stiffness: 520, damping: 46 }
 
+// A shorter wording on phones, the full one from `sm` up.
+function Short({ short, label }) {
+  if (!short) return label
+  return (
+    <>
+      <span className="sm:hidden">{short}</span>
+      <span className="hidden sm:inline">{label}</span>
+    </>
+  )
+}
+
 // One framed row of headline numbers. A stat with `onClick` jumps to the matching filter.
 export function StatStrip({ stats }) {
   return (
@@ -25,7 +36,9 @@ export function StatStrip({ stats }) {
               s.onClick && cn('cursor-pointer transition-colors duration-150 hover:bg-accent/40 focus-visible:ring-inset', ring),
             )}
           >
-            <span className="truncate text-muted-foreground text-xs">{s.label}</span>
+            <span className="truncate text-muted-foreground text-xs">
+              <Short short={s.short} label={s.label} />
+            </span>
             <span className={cn('font-heading font-semibold text-lg tabular-nums', s.tone)}>{s.value}</span>
             {s.note && <span className="hidden truncate text-muted-foreground text-xs md:block">{s.note}</span>}
           </Cell>
@@ -38,7 +51,8 @@ export function StatStrip({ stats }) {
 // Filter tabs as a segmented control; the active pill slides between them.
 export function Segmented({ id, label, tabs, value, onChange }) {
   return (
-    <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
+    // On phones the tabs scroll sideways; a fade on the right edge says there is more.
+    <div className="-mx-4 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)] md:mx-0 md:px-0 md:[mask-image:none]">
       <div role="tablist" aria-label={label} className="relative flex w-fit items-center gap-0.5 rounded-lg bg-muted p-0.5">
         {tabs.map((t) => {
           const on = value === t.id
@@ -52,7 +66,9 @@ export function Segmented({ id, label, tabs, value, onChange }) {
               className={cn('relative flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2.5 font-medium', ring)}
             >
               {on && <motion.span layoutId={id} transition={spring} className="absolute inset-0 rounded-md bg-background shadow-xs/5 dark:bg-input" />}
-              <span className={cn('relative transition-colors', on ? 'text-foreground' : 'text-muted-foreground')}>{t.label}</span>
+              <span className={cn('relative transition-colors', on ? 'text-foreground' : 'text-muted-foreground')}>
+                <Short short={t.short} label={t.label} />
+              </span>
               {t.count !== undefined && (
                 <span className={cn('relative text-xs tabular-nums', on ? 'text-foreground/70' : 'text-muted-foreground')}>{t.count}</span>
               )}

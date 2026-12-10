@@ -27,7 +27,7 @@ const TABS = [
   { id: 'unassigned', label: 'Unassigned', test: (i) => !i.department_id && i.status !== 'fixed' },
   { id: 'overdue', label: 'Overdue', test: (i) => i.is_overdue },
   { id: 'flagged', label: 'Flagged', test: (i) => i.report_count > 0 },
-  { id: 'fixed', label: 'Awaiting confirmation', test: (i) => i.status === 'fixed' },
+  { id: 'fixed', label: 'Awaiting confirmation', short: 'To confirm', test: (i) => i.status === 'fixed' },
 ]
 const STEPS = ['assigned', 'in_progress', 'fixed']
 
@@ -45,7 +45,7 @@ const hit = "relative after:absolute after:-inset-3 after:content-['']"
 
 function Priority({ value }) {
   return (
-    <span title="Priority" className={cn('block w-12 rounded-md py-1 text-center font-medium font-mono text-sm tabular-nums', band(value))}>
+    <span title="Priority" className={cn('flex h-7 w-12 shrink-0 items-center justify-center self-start rounded-md font-medium font-mono text-sm tabular-nums', band(value))}>
       {value}
     </span>
   )
@@ -163,7 +163,7 @@ export function AdminQueuePage() {
                 note: stats?.oldest_open_days != null ? `Oldest open for ${stats.oldest_open_days} days` : 'Nothing open',
                 onClick: () => setFilter('overdue'),
               },
-              { label: 'Average fix time', value: hoursLabel(stats?.avg_fix_hours), note: 'Fixes in the last 30 days' },
+              { label: 'Average fix time', short: 'Fix time', value: hoursLabel(stats?.avg_fix_hours), note: 'Fixes in the last 30 days' },
             ]}
           />
 
@@ -218,12 +218,12 @@ export function AdminQueuePage() {
                   <ul aria-label="Issues" className="divide-y">
                     {shown.map((issue) => (
                       <li key={issue.id} className={cn('flex items-start gap-3 px-4 py-3', picked.includes(issue.id) && 'bg-accent/60')}>
-                        <span className="pt-1.5">{checkbox(issue)}</span>
+                        <span className="flex h-7 items-center">{checkbox(issue)}</span>
                         <button type="button" onClick={() => setOpenId(issue.id)} className="flex min-w-0 flex-1 cursor-pointer gap-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
                           <Priority value={issue.priority} />
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate font-medium">{issue.title}</span>
-                            <span className="block truncate text-muted-foreground text-xs">
+                            <span className="line-clamp-2 font-medium leading-snug">{issue.title}</span>
+                            <span className="mt-0.5 block truncate text-muted-foreground text-xs">
                               {issue.code} · {issue.department ?? 'Unassigned'} · {timeAgo(issue.created_at)}
                             </span>
                             <span className="mt-1.5 flex flex-wrap gap-1">

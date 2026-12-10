@@ -363,7 +363,7 @@ export function PeoplePage() {
                         <div className="mt-1.5 flex flex-wrap items-center gap-2 ps-11">
                           {roleMenu(p)}
                           <StatusTag person={p} />
-                          {p.strikes > 0 && <span className="text-muted-foreground text-xs">{p.strikes} strikes</span>}
+                          {p.strikes > 0 && <span className="text-muted-foreground text-xs">{p.strikes} {p.strikes === 1 ? 'strike' : 'strikes'}</span>}
                         </div>
                       </div>
                       {rowMenu(p)}
