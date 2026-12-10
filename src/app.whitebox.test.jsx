@@ -1,14 +1,13 @@
 // White-box tests for the wiring: the real App (auth + router + guards) starting signed out,
 // every lazy route resolving to a page, and the small library branches (api base URL, theme
 // and sidebar storage blocked, setData with a value).
-import { act, render, renderHook, screen, waitFor, within } from '@testing-library/react'
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react'
 
 import { RouterProvider, createMemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { AccountMenu } from '@/features/shell/AccountMenu'
 import { AppShell } from '@/features/shell/AppShell'
-import { ComingSoon } from '@/features/shell/ComingSoon'
 import { api } from '@/lib/api'
 import { readTheme } from '@/lib/theme'
 import { useApi } from '@/lib/use-api'
@@ -40,7 +39,7 @@ describe('App and routes: white-box', () => {
     const pages = []
     const walk = (routes) => routes.forEach((r) => (r.path && r.path !== '*' && pages.push(r), r.children && walk(r.children)))
     walk(router.routes)
-    expect(pages.map((r) => r.path)).toEqual(['/login', '/', '/my-issues', '/report', '/issues/:id', '/dashboard', '/admin', '/admin/people'])
+    expect(pages.map((r) => r.path)).toEqual(['/login', '/dashboard', '/', '/my-issues', '/report', '/issues/:id', '/admin', '/admin/people'])
     for (const r of pages) {
       // Pages the previous test already opened are loaded: the router keeps them as an element.
       if (r.lazy) expect(typeof (await r.lazy()).Component, r.path).toBe('function')
@@ -94,14 +93,6 @@ describe('shell and library: white-box', () => {
     useAuth.mockReturnValue({ profile: { name: 'Guest', email: 'g@kletech.ac.in', role: 'student', student: null }, signOut: vi.fn() })
     render(<AccountMenu />)
     expect(screen.getByRole('button', { name: 'Account: Guest' })).toHaveTextContent('Student')
-  })
-
-  test('the placeholder page names what is coming', () => {
-    render(
-      <RouterProvider router={createMemoryRouter([{ path: '/', element: <ComingSoon title="Campus dashboard" description="Fix times per department." /> }])} />,
-    )
-    expect(screen.getByText('Coming soon')).toBeInTheDocument()
-    expect(within(screen.getByRole('region', { name: 'Campus dashboard' })).getByText('Fix times per department.')).toBeInTheDocument()
   })
 })
 

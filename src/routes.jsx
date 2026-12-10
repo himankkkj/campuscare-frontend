@@ -2,6 +2,7 @@ import { Navigate, createBrowserRouter } from 'react-router'
 import { Spinner } from '@/components/ui/spinner'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import { AppShell } from '@/features/shell/AppShell'
+import { OpenFrame } from '@/features/shell/PublicShell'
 
 // Every page is its own chunk, downloaded the first time it is opened, so a student never
 // downloads the admin pages and nobody downloads the login animation once signed in.
@@ -23,6 +24,11 @@ export const router = createBrowserRouter([
     ),
     children: [
       { path: '/login', lazy: page(() => import('@/features/auth/LoginPage'), (m) => m.LoginPage) },
+      // Public: the campus dashboard opens for anyone, inside the app when signed in.
+      {
+        element: <OpenFrame />,
+        children: [{ path: '/dashboard', lazy: page(() => import('@/features/dashboard/DashboardPage'), (m) => m.DashboardPage) }],
+      },
       {
         element: <RequireAuth />,
         children: [
@@ -33,13 +39,6 @@ export const router = createBrowserRouter([
               { path: '/my-issues', lazy: page(Feed, (m) => m.FeedPage, { mine: true }) },
               { path: '/report', lazy: page(() => import('@/features/report/ReportPage'), (m) => m.ReportPage) },
               { path: '/issues/:id', lazy: page(() => import('@/features/issue/IssuePage'), (m) => m.IssuePage) },
-              {
-                path: '/dashboard',
-                lazy: page(() => import('@/features/shell/ComingSoon'), (m) => m.ComingSoon, {
-                  title: 'Campus dashboard',
-                  description: "How fast each department fixes issues, and what's overdue.",
-                }),
-              },
               {
                 element: <RequireAuth role="admin" />,
                 children: [

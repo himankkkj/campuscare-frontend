@@ -26,7 +26,9 @@ function renderBell() {
 }
 
 describe('NotificationBell', () => {
-  beforeEach(() => api.mockImplementation((path) => Promise.resolve(path === '/notifications' ? structuredClone(FEED) : { read: true })))
+  beforeEach(() => {
+    api.mockImplementation((path) => Promise.resolve(path === '/notifications' ? structuredClone(FEED) : { read: true }))
+  })
   afterEach(() => vi.clearAllMocks())
 
   test('shows how many are unread, and says what changed in plain words', async () => {

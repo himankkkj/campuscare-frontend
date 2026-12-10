@@ -174,8 +174,9 @@
     --ring: var(--color-neutral-400);
     --secondary: --alpha(var(--color-black) / 4%);
     --secondary-foreground: var(--color-neutral-800);
-    --chart-1: var(--color-orange-600);
-    --chart-2: var(--color-teal-600);
+    /* Validated with the dataviz skill (CVD, lightness, contrast) on #fff: 1 = reported, 2 = fixed */
+    --chart-1: #257de0;
+    --chart-2: #3f7b04;
     --chart-3: var(--color-cyan-900);
     --chart-4: var(--color-amber-400);
     --chart-5: var(--color-amber-500);
@@ -221,8 +222,9 @@
     --ring: var(--color-neutral-500);
     --secondary: --alpha(var(--color-white) / 4%);
     --secondary-foreground: var(--color-neutral-100);
-    --chart-1: var(--color-blue-700);
-    --chart-2: var(--color-emerald-500);
+    /* Validated on #161616 (dark band L 0.48-0.70): 1 = reported, 2 = fixed */
+    --chart-1: #338ced;
+    --chart-2: #76a514;
     --chart-3: var(--color-amber-500);
     --chart-4: var(--color-purple-500);
     --chart-5: var(--color-rose-500);

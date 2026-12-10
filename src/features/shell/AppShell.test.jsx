@@ -40,7 +40,9 @@ function renderShell(profile, path = '/') {
 const sidebar = () => screen.getByRole('navigation', { name: 'Campus' })
 
 describe('AppShell + Sidebar', () => {
-  beforeEach(() => api.mockImplementation((path) => Promise.resolve(RESPONSES[path])))
+  beforeEach(() => {
+    api.mockImplementation((path) => Promise.resolve(RESPONSES[path]))
+  })
   afterEach(() => vi.clearAllMocks())
 
   test('shows the page and the main destinations', () => {

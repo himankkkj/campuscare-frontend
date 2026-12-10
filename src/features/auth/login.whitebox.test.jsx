@@ -11,7 +11,9 @@ import { LoginPage } from './LoginPage'
 vi.mock('./AuthProvider', () => ({ useAuth: vi.fn() }))
 
 describe('LoginPage: white-box', () => {
-  beforeEach(() => useAuth.mockReturnValue({ session: null, signIn: vi.fn().mockResolvedValue({ error: null }) }))
+  beforeEach(() => {
+    useAuth.mockReturnValue({ session: null, signIn: vi.fn().mockResolvedValue({ error: null }) })
+  })
   afterEach(() => {
     vi.clearAllMocks()
     window.history.replaceState(null, '', '/')
