@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { dayLabel, floorLabel, timeAgo } from './format'
+import { dayLabel, floorLabel, hoursLabel, timeAgo } from './format'
 
 const NOW = new Date('2026-12-10T15:00:00').getTime()
 const ago = (s) => new Date(NOW - s * 1000)
@@ -38,4 +38,8 @@ describe('dayLabel', () => {
 test('floorLabel names the ground floor', () => {
   expect(floorLabel(0)).toBe('Ground floor')
   expect(floorLabel(3)).toBe('Floor 3')
+})
+
+test('hoursLabel shows hours, then days, and a dash when unknown', () => {
+  expect([hoursLabel(null), hoursLabel(5), hoursLabel(47), hoursLabel(72)]).toEqual(['—', '5h', '47h', '3d'])
 })

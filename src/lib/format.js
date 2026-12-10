@@ -18,3 +18,6 @@ export function dayLabel(date, now = new Date()) {
 }
 
 export const floorLabel = (floor) => (floor === 0 ? 'Ground floor' : `Floor ${floor}`)
+
+// A length of time in hours, as "5h" or "3d"; "—" when there is nothing to measure yet.
+export const hoursLabel = (h) => (h == null ? '—' : h < 48 ? `${h}h` : `${Math.round(h / 24)}d`)

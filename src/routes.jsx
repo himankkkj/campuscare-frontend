@@ -1,5 +1,6 @@
 import { Navigate, createBrowserRouter } from 'react-router'
 import { AdminQueuePage } from '@/features/admin/AdminQueuePage'
+import { PeoplePage } from '@/features/admin/PeoplePage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import { AppShell } from '@/features/shell/AppShell'
@@ -40,6 +41,7 @@ export const router = createBrowserRouter([
                 path: '/admin',
                 element: <AdminQueuePage />,
               },
+              { path: '/admin/people', element: <PeoplePage /> },
             ],
           },
         ],

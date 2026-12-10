@@ -29,10 +29,13 @@ function renderQueue(path = '/admin') {
   render(<RouterProvider router={router} />)
 }
 
-const rows = () => within(screen.getByRole('list', { name: 'Issues' })).getAllByRole('listitem')
+// jsdom renders both the phone list and the table; the tests read the table.
+const table = () => screen.getByRole('table', { name: 'Issues' })
+const rows = () => within(table()).getAllByRole('row').slice(1)
 
 const openRow = async (user, title) => {
-  await user.click(await screen.findByRole('button', { name: new RegExp(title) }))
+  await screen.findByRole('table', { name: 'Issues' })
+  await user.click(within(table()).getByRole('button', { name: new RegExp(title) }))
   return screen.findByRole('dialog', { name: 'Manage issue' })
 }
 
@@ -40,7 +43,7 @@ describe('AdminQueuePage', () => {
   beforeEach(() => {
     useAuth.mockReturnValue({ profile: { id: 'admin-1', role: 'admin' } })
     api.mockImplementation((path) => {
-      if (path.startsWith('/admin/queue')) return Promise.resolve({ items: ITEMS, counts: { open: 2, unassigned: 2, overdue: 1, flagged: 1, fixed: 0 } })
+      if (path.startsWith('/admin/queue')) return Promise.resolve({ items: ITEMS, counts: { open: 2, unassigned: 2, overdue: 1, flagged: 1, fixed: 0 }, stats: { oldest_open_days: 20, avg_fix_hours: 72 } })
       if (path === '/lookups/departments') return Promise.resolve([{ id: 1, name: 'Electrical Maintenance' }, { id: 2, name: 'Plumbing' }])
       return Promise.resolve({})
     })
@@ -49,7 +52,7 @@ describe('AdminQueuePage', () => {
 
   test('lists issues by priority with tab counts', async () => {
     renderQueue()
-    await screen.findByText('Wire sparking')
+    await screen.findByRole('table', { name: 'Issues' })
     expect(rows().map((r) => r.textContent)).toEqual([expect.stringMatching(/^52Wire sparking/), expect.stringMatching(/^9buy cheap phones/)])
     expect(screen.getByRole('tab', { name: /Overdue\s*1/ })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: /Open\s*2/ })).toHaveAttribute('aria-selected', 'true')
@@ -58,7 +61,7 @@ describe('AdminQueuePage', () => {
   test('tabs refetch with their filter', async () => {
     const user = userEvent.setup()
     renderQueue()
-    await screen.findByText('Wire sparking')
+    await screen.findByRole('table', { name: 'Issues' })
     await user.click(screen.getByRole('tab', { name: /Flagged/ }))
     await waitFor(() => expect(api).toHaveBeenCalledWith('/admin/queue?filter=flagged'))
   })
@@ -66,11 +69,11 @@ describe('AdminQueuePage', () => {
   test('search narrows the list', async () => {
     const user = userEvent.setup()
     renderQueue()
-    await screen.findByText('Wire sparking')
-    await user.type(screen.getByRole('textbox'), 'cc-0002')
+    await screen.findByRole('table', { name: 'Issues' })
+    await user.type(screen.getByRole('searchbox', { name: 'Search issues' }), 'cc-0002')
     expect(rows()).toHaveLength(1)
-    await user.clear(screen.getByRole('textbox'))
-    await user.type(screen.getByRole('textbox'), 'zzz')
+    await user.clear(screen.getByRole('searchbox', { name: 'Search issues' }))
+    await user.type(screen.getByRole('searchbox', { name: 'Search issues' }), 'zzz')
     expect(screen.getByText('Nothing matches “zzz”.')).toBeInTheDocument()
   })
 
@@ -140,5 +143,44 @@ describe('AdminQueuePage', () => {
     expect(confirm).toHaveTextContent('Merge CC-0004 into CC-0002?')
     await user.click(within(confirm).getByRole('button', { name: 'Merge issues' }))
     expect(api).toHaveBeenCalledWith('/admin/issues/4/merge', { method: 'POST', body: JSON.stringify({ intoId: 2 }) })
+  })
+
+  test('headline stats show the oldest issue and the average fix time; a stat jumps to its filter', async () => {
+    const user = userEvent.setup()
+    renderQueue()
+    const overview = await screen.findByRole('region', { name: 'Overview' })
+    await within(overview).findByText('Oldest open for 20 days')
+    expect(overview).toHaveTextContent('Average fix time3d')
+    await user.click(within(overview).getByRole('button', { name: /Overdue/ }))
+    await waitFor(() => expect(api).toHaveBeenCalledWith('/admin/queue?filter=overdue'))
+  })
+
+  test('column headers sort the table, and clicking again flips the order', async () => {
+    const user = userEvent.setup()
+    renderQueue()
+    await screen.findByRole('table', { name: 'Issues' })
+    const titles = () => rows().map((r) => r.textContent.match(/Wire sparking|buy cheap phones/)[0])
+    expect(titles()).toEqual(['Wire sparking', 'buy cheap phones'])
+    await user.click(within(table()).getByRole('button', { name: 'Sort by Priority' }))
+    expect(titles()).toEqual(['buy cheap phones', 'Wire sparking'])
+  })
+
+  test('select rows, then change them all at once from the bulk bar', async () => {
+    const user = userEvent.setup()
+    api.mockImplementation((path) => {
+      if (path === '/admin/issues/bulk') return Promise.resolve({ updated: [{ id: 2 }, { id: 4 }], skipped: [] })
+      if (path.startsWith('/admin/queue')) return Promise.resolve({ items: ITEMS, counts: { open: 2, unassigned: 2, overdue: 1, flagged: 1, fixed: 0 }, stats: {} })
+      return Promise.resolve([{ id: 2, name: 'Plumbing' }])
+    })
+    renderQueue()
+    await screen.findByRole('table', { name: 'Issues' })
+    expect(screen.queryByRole('toolbar', { name: 'Bulk actions' })).not.toBeInTheDocument()
+    await user.click(within(table()).getByRole('checkbox', { name: 'Select all shown issues' }))
+    const bar = await screen.findByRole('toolbar', { name: 'Bulk actions' })
+    expect(bar).toHaveTextContent('2selected')
+    await user.click(within(bar).getByRole('button', { name: /Department/ }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Plumbing' }))
+    expect(api).toHaveBeenCalledWith('/admin/issues/bulk', { method: 'POST', body: JSON.stringify({ ids: [2, 4], departmentId: 2 }) })
+    await waitFor(() => expect(screen.queryByRole('toolbar', { name: 'Bulk actions' })).not.toBeInTheDocument())
   })
 })

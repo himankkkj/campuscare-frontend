@@ -1,4 +1,4 @@
-import { ChartColumnIcon, ClipboardListIcon, HouseIcon, ListOrderedIcon } from 'lucide-react'
+import { ChartColumnIcon, ClipboardListIcon, HouseIcon, ListOrderedIcon, UsersIcon } from 'lucide-react'
 
 // One list drives the sidebar (desktop + drawer) and the bottom tab bar (phones).
 export const NAV = [
@@ -7,4 +7,7 @@ export const NAV = [
   { to: '/dashboard', label: 'Campus dashboard', short: 'Dashboard', icon: ChartColumnIcon },
 ]
 
-export const ADMIN_NAV = [{ to: '/admin', label: 'Priority queue', short: 'Queue', icon: ListOrderedIcon }]
+export const ADMIN_NAV = [
+  { to: '/admin', label: 'Priority queue', short: 'Queue', icon: ListOrderedIcon },
+  { to: '/admin/people', label: 'People', short: 'People', icon: UsersIcon },
+]

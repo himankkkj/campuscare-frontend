@@ -27,3 +27,6 @@ window.ResizeObserver ??= class {
 // Finish animations instantly in tests (exits would otherwise never complete in jsdom).
 import { MotionGlobalConfig } from 'motion/react'
 MotionGlobalConfig.skipAnimations = true
+
+// jsdom has no Web Animations API; Base UI dialogs ask for running animations when they close.
+Element.prototype.getAnimations ??= () => []

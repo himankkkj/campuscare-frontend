@@ -1,15 +1,24 @@
-// Admin priority queue. Page pattern: List / Index: search, filter tabs with counts, a framed
-// list with hairlines; each row opens a slide-over to act on it (tasks under 10 seconds).
-import { ListOrderedIcon, MessageSquareWarningIcon, SearchIcon } from 'lucide-react'
+// Admin priority queue, after devl.dev "Admin Users": headline stats, segmented filters with
+// counts, search, a sortable table you can select rows in, and a floating bar to change many
+// issues at once. Clicking a row opens the slide-over to act on one issue.
+import { BuildingIcon, CircleDotIcon, ListOrderedIcon, MessageSquareWarningIcon, SearchIcon, XIcon } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { Checkbox } from '@/components/ui/checkbox'
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
+import { Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { toastManager } from '@/components/ui/toast'
 import { STATUS } from '@/features/feed/status'
 import { PAGE, PageHeader, PageTitle } from '@/features/shell/PageHeader'
-import { floorLabel, timeAgo } from '@/lib/format'
+import { api } from '@/lib/api'
+import { floorLabel, hoursLabel, timeAgo } from '@/lib/format'
 import { useApi } from '@/lib/use-api'
 import { cn } from '@/lib/utils'
 import { ManagePanel } from './ManagePanel'
+import { SortHeader, Segmented, StatStrip, barButton, barSurface } from './parts'
 
 const TABS = [
   { id: 'open', label: 'Open' },
@@ -18,52 +27,36 @@ const TABS = [
   { id: 'flagged', label: 'Flagged' },
   { id: 'fixed', label: 'Awaiting confirmation' },
 ]
+const STEPS = ['assigned', 'in_progress', 'fixed']
 
 // Priority bands: the higher the score, the stronger the colour.
-const band = (p) => (p >= 40 ? 'bg-destructive/12 text-destructive-foreground' : p >= 20 ? 'bg-warning/14 text-amber-800 dark:text-warning-foreground' : 'bg-muted text-muted-foreground')
+const band = (p) =>
+  p >= 40 ? 'bg-destructive/12 text-destructive-foreground' : p >= 20 ? 'bg-warning/14 text-amber-800 dark:text-warning-foreground' : 'bg-muted text-muted-foreground'
 
-function Row({ issue, onOpen }) {
-  const status = STATUS[issue.status] ?? STATUS.open
+const SORTERS = {
+  priority: (a, b) => a.priority - b.priority,
+  age: (a, b) => new Date(b.created_at) - new Date(a.created_at), // ascending = newest first
+  department: (a, b) => (a.department ?? '￿').localeCompare(b.department ?? '￿'),
+}
+
+const hit = "relative after:absolute after:-inset-3 after:content-['']"
+
+function Priority({ value }) {
   return (
-    <li>
-      <button
-        type="button"
-        onClick={onOpen}
-        className="grid w-full cursor-pointer grid-cols-[3rem_minmax(0,1fr)] items-start gap-3 px-4 py-3 text-left outline-none transition-colors hover:bg-accent/50 focus-visible:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset md:grid-cols-[3rem_minmax(0,1fr)_11rem_11rem]"
-      >
-        <span className={cn('rounded-md py-1 text-center font-medium font-mono text-sm tabular-nums', band(issue.priority))} title="Priority">
-          {issue.priority}
-        </span>
-        <span className="min-w-0">
-          <span className="flex items-baseline gap-2">
-            <span className="truncate font-medium">{issue.title}</span>
-            <span className="shrink-0 font-mono text-muted-foreground text-xs">{issue.code}</span>
-          </span>
-          <span className="block truncate text-muted-foreground text-xs">
-            {[issue.building, floorLabel(issue.floor), issue.spot].join(' · ')} · {issue.category} · ▲ {issue.upvotes} · {timeAgo(issue.created_at)}
-          </span>
-          <span className="mt-1.5 flex flex-wrap gap-1 md:hidden">
-            <Chips issue={issue} status={status} />
-          </span>
-        </span>
-        <span className={cn('hidden truncate pt-1 text-sm md:block', !issue.department && 'text-muted-foreground')}>
-          {issue.department ?? 'Unassigned'}
-        </span>
-        <span className="hidden flex-wrap justify-end gap-1 pt-0.5 md:flex">
-          <Chips issue={issue} status={status} />
-        </span>
-      </button>
-    </li>
+    <span title="Priority" className={cn('block w-12 rounded-md py-1 text-center font-medium font-mono text-sm tabular-nums', band(value))}>
+      {value}
+    </span>
   )
 }
 
-function Chips({ issue, status }) {
+function Chips({ issue }) {
+  const status = STATUS[issue.status] ?? STATUS.open
   const chip = 'inline-flex h-6 items-center gap-1.5 rounded-full border bg-background px-2 text-xs dark:bg-input/32'
   return (
     <>
       {issue.is_overdue && <span className={cn(chip, 'border-warning/40 bg-warning/10 font-medium text-amber-800 dark:text-warning-foreground')}>Overdue</span>}
       {issue.report_count > 0 && (
-        <span className={cn(chip, 'border-destructive/40 text-destructive-foreground')}>
+        <span className={cn(chip, 'border-destructive/40 text-destructive-foreground')} title={`Flagged by ${issue.report_count}`}>
           <MessageSquareWarningIcon className="size-3" aria-hidden="true" />
           {issue.report_count}
         </span>
@@ -76,99 +69,287 @@ function Chips({ issue, status }) {
   )
 }
 
+const where = (i) => `${[i.building, floorLabel(i.floor), i.spot].join(' · ')} · ${i.category} · ▲ ${i.upvotes}`
+
 export function AdminQueuePage() {
   const [params, setParams] = useSearchParams()
   const filter = TABS.some((t) => t.id === params.get('filter')) ? params.get('filter') : 'open'
   const queue = useApi(`/admin/queue?filter=${filter}`)
+  const departments = useApi('/lookups/departments').data ?? []
   const [query, setQuery] = useState('')
+  const [sort, setSort] = useState({ key: 'priority', dir: -1 })
+  const [selected, setSelected] = useState([])
   const [openId, setOpenId] = useState(null)
 
   const items = queue.data?.items ?? []
+  const counts = queue.data?.counts
+  const stats = queue.data?.stats
   const q = query.trim().toLowerCase()
-  const shown = q ? items.filter((i) => `${i.title} ${i.code} ${i.building} ${i.spot}`.toLowerCase().includes(q)) : items
+  const shown = items
+    .filter((i) => !q || `${i.title} ${i.code} ${i.building} ${i.spot} ${i.department ?? ''}`.toLowerCase().includes(q))
+    .sort((a, b) => SORTERS[sort.key](a, b) * sort.dir || a.id - b.id)
   const open = items.find((i) => i.id === openId) ?? null
 
+  const visible = shown.map((i) => i.id)
+  const picked = selected.filter((id) => visible.includes(id))
+  const allChecked = visible.length > 0 && picked.length === visible.length
+  const toggle = (id, on) => setSelected((s) => (on ? [...s, id] : s.filter((x) => x !== id)))
+  const setFilter = (id) => {
+    setSelected([])
+    setParams({ filter: id })
+  }
+
+  async function bulk(change, label) {
+    try {
+      const { updated, skipped } = await api('/admin/issues/bulk', { method: 'POST', body: JSON.stringify({ ids: picked, ...change }) })
+      toastManager.add({
+        type: skipped.length ? 'warning' : 'success',
+        title: `${label}: ${updated.length} ${updated.length === 1 ? 'issue' : 'issues'}`,
+        description: skipped.length ? `${skipped.length} skipped. ${skipped[0].error}` : undefined,
+      })
+      setSelected([])
+      queue.reload()
+    } catch (err) {
+      toastManager.add({ type: 'error', title: "That didn't save", description: err.message })
+    }
+  }
+
+  const checkbox = (issue) => (
+    <Checkbox
+      aria-label={`Select ${issue.code} ${issue.title}`}
+      checked={picked.includes(issue.id)}
+      onCheckedChange={(on) => toggle(issue.id, on)}
+      className={hit}
+    />
+  )
+  const selectAll = (
+    <Checkbox
+      aria-label="Select all shown issues"
+      checked={allChecked}
+      indeterminate={picked.length > 0 && !allChecked}
+      onCheckedChange={(on) => setSelected(on ? visible : [])}
+      className={hit}
+    />
+  )
+
   return (
-    <section aria-label="Priority queue" className="flex min-h-0 flex-1 flex-col">
+    <section aria-label="Priority queue" className="relative flex min-h-0 flex-1 flex-col">
       <PageHeader title="Priority queue" crumbs={[{ label: 'Admin' }]} />
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-      <div className={cn(PAGE, 'max-w-5xl')}>
-      <PageTitle
-        icon={<ListOrderedIcon className="size-4" aria-hidden="true" />}
-        title="Priority queue"
-        intro="Ranked by votes, days open and how serious the category is."
-        className="mb-5"
-      />
-
-      <div className="mb-3 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div role="tablist" aria-label="Filter issues" className="-mx-1 flex gap-1 overflow-x-auto px-1">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              role="tab"
-              type="button"
-              aria-selected={filter === t.id}
-              onClick={() => setParams({ filter: t.id })}
-              className={cn(
-                'flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
-                filter === t.id ? 'bg-accent font-medium text-foreground' : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              {t.label}
-              <span className="text-muted-foreground text-xs tabular-nums">{queue.data?.counts[t.id] ?? ''}</span>
-            </button>
-          ))}
-        </div>
-        <label className="flex h-8 items-center gap-2 rounded-lg border bg-background px-2.5 shadow-xs/5 focus-within:border-ring/60 focus-within:ring-3 focus-within:ring-ring/16 md:w-64 dark:bg-input/32">
-          <SearchIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <span className="sr-only md:not-sr-only md:shrink-0 md:text-muted-foreground md:text-xs">Search</span>
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="title, CC-0123, building"
-            className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground/70"
+        <div className={cn(PAGE, 'max-w-5xl gap-5 pb-28')}>
+          <PageTitle
+            icon={<ListOrderedIcon className="size-4" aria-hidden="true" />}
+            title="Priority queue"
+            intro="Ranked by votes, days open and how serious the category is."
           />
-        </label>
-      </div>
 
-        <div className="overflow-hidden rounded-xl border bg-card shadow-xs/5">
-          <div aria-hidden="true" className="hidden grid-cols-[3rem_minmax(0,1fr)_11rem_11rem] gap-3 border-b px-4 py-2 font-medium text-muted-foreground text-xs md:grid">
-            <span>Priority</span>
-            <span>Issue</span>
-            <span>Department</span>
-            <span className="text-right">Status</span>
+          <StatStrip
+            stats={[
+              {
+                label: 'Open',
+                value: counts?.open ?? '–',
+                note: counts ? `${counts.unassigned} without a department` : '',
+                onClick: () => setFilter('unassigned'),
+              },
+              {
+                label: 'Overdue',
+                value: counts?.overdue ?? '–',
+                tone: counts?.overdue ? 'text-amber-800 dark:text-warning-foreground' : undefined,
+                note: stats?.oldest_open_days != null ? `Oldest open for ${stats.oldest_open_days} days` : 'Nothing open',
+                onClick: () => setFilter('overdue'),
+              },
+              { label: 'Average fix time', value: hoursLabel(stats?.avg_fix_hours), note: 'Fixes in the last 30 days' },
+            ]}
+          />
+
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+            <Segmented
+              id="queue-tab"
+              label="Filter issues"
+              value={filter}
+              onChange={setFilter}
+              tabs={TABS.map((t) => ({ ...t, count: counts?.[t.id] }))}
+            />
+            <InputGroup className="lg:ms-auto lg:w-60">
+              <InputGroupAddon>
+                <SearchIcon />
+              </InputGroupAddon>
+              <InputGroupInput aria-label="Search issues" type="search" placeholder="Title, CC-0123, building" value={query} onChange={(e) => setQuery(e.target.value)} />
+            </InputGroup>
           </div>
 
-          {queue.loading && (
-            <div aria-busy="true" aria-label="Loading queue" className="divide-y">
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="flex gap-3 px-4 py-3">
-                  <Skeleton className="h-7 w-12" />
-                  <div className="flex flex-1 flex-col gap-1.5">
-                    <Skeleton className="h-4 w-2/3" />
-                    <Skeleton className="h-3 w-1/2" />
+          <div className="overflow-hidden rounded-xl border bg-card">
+            {queue.loading && (
+              <div aria-busy="true" aria-label="Loading queue" className="divide-y">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="flex gap-3 px-4 py-3">
+                    <Skeleton className="h-7 w-12" />
+                    <div className="flex flex-1 flex-col gap-1.5">
+                      <Skeleton className="h-4 w-2/3" />
+                      <Skeleton className="h-3 w-1/2" />
+                    </div>
                   </div>
+                ))}
+              </div>
+            )}
+
+            {queue.error && <p className="px-4 py-6 text-destructive-foreground text-sm">Couldn't load the queue. Check your connection and refresh.</p>}
+
+            {!queue.loading && !queue.error && shown.length === 0 && (
+              <p className="px-4 py-12 text-center text-muted-foreground text-sm">
+                {q ? `Nothing matches “${query.trim()}”.` : 'Nothing here. The queue is clear.'}
+              </p>
+            )}
+
+            {shown.length > 0 && (
+              <>
+                {/* Phones: a list */}
+                <div className="md:hidden">
+                  <div className="flex items-center gap-3 border-b px-4 py-2.5 text-muted-foreground text-xs">
+                    {selectAll}
+                    <span className="flex-1 font-medium tabular-nums">{shown.length} issues</span>
+                    <SortHeader id="priority" label="Priority" sort={sort} onSort={setSort} />
+                  </div>
+                  <ul aria-label="Issues" className="divide-y">
+                    {shown.map((issue) => (
+                      <li key={issue.id} className={cn('flex items-start gap-3 px-4 py-3', picked.includes(issue.id) && 'bg-accent/60')}>
+                        <span className="pt-1.5">{checkbox(issue)}</span>
+                        <button type="button" onClick={() => setOpenId(issue.id)} className="flex min-w-0 flex-1 cursor-pointer gap-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                          <Priority value={issue.priority} />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate font-medium">{issue.title}</span>
+                            <span className="block truncate text-muted-foreground text-xs">
+                              {issue.code} · {issue.department ?? 'Unassigned'} · {timeAgo(issue.created_at)}
+                            </span>
+                            <span className="mt-1.5 flex flex-wrap gap-1">
+                              <Chips issue={issue} />
+                            </span>
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-              ))}
-            </div>
-          )}
 
-          {queue.error && <p className="px-4 py-6 text-destructive-foreground text-sm">Couldn't load the queue. Check your connection and refresh.</p>}
-
-          {!queue.loading && !queue.error && shown.length === 0 && (
-            <p className="px-4 py-10 text-center text-muted-foreground text-sm">
-              {q ? `Nothing matches “${query.trim()}”.` : 'Nothing here. The queue is clear.'}
-            </p>
-          )}
-
-          <ul aria-label="Issues" className="divide-y">
-            {shown.map((issue) => (
-              <Row key={issue.id} issue={issue} onOpen={() => setOpenId(issue.id)} />
-            ))}
-          </ul>
+                {/* Tablets and up: a table */}
+                <Table aria-label="Issues" className="table-fixed" render={<div className="relative hidden w-full overflow-x-auto md:block" />}>
+                  <TableHeader>
+                    <TableRow className="bg-muted/30 hover:bg-muted/30 [&_th]:h-9 [&_th]:font-medium [&_th]:text-muted-foreground [&_th]:text-xs">
+                      <TableHead className="ps-4 has-[[role=checkbox]]:w-11">{selectAll}</TableHead>
+                      <TableHead className="w-20">
+                        <SortHeader id="priority" label="Priority" sort={sort} onSort={setSort} />
+                      </TableHead>
+                      <TableHead>Issue</TableHead>
+                      <TableHead className="w-44">
+                        <SortHeader id="department" label="Department" sort={sort} onSort={setSort} />
+                      </TableHead>
+                      <TableHead className="w-40">Status</TableHead>
+                      <TableHead className="w-20 pe-4 text-right">
+                        <SortHeader id="age" label="Age" sort={sort} onSort={setSort} />
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {shown.map((issue) => (
+                      <TableRow
+                        key={issue.id}
+                        data-state={picked.includes(issue.id) ? 'selected' : undefined}
+                        className="cursor-pointer"
+                        onClick={(e) => !e.target.closest('button, [role=checkbox]') && setOpenId(issue.id)}
+                      >
+                        <TableCell className="ps-4 has-[[role=checkbox]]:w-11">{checkbox(issue)}</TableCell>
+                        <TableCell>
+                          <Priority value={issue.priority} />
+                        </TableCell>
+                        <TableCell>
+                          <button
+                            type="button"
+                            onClick={() => setOpenId(issue.id)}
+                            className="flex max-w-full cursor-pointer items-baseline gap-2 rounded text-left outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            <span className="truncate font-medium">{issue.title}</span>
+                            <span className="shrink-0 font-mono text-muted-foreground text-xs">{issue.code}</span>
+                          </button>
+                          <span className="block truncate text-muted-foreground text-xs">{where(issue)}</span>
+                        </TableCell>
+                        <TableCell className={cn('truncate', !issue.department && 'text-muted-foreground')}>{issue.department ?? 'Unassigned'}</TableCell>
+                        <TableCell>
+                          <span className="flex flex-wrap gap-1">
+                            <Chips issue={issue} />
+                          </span>
+                        </TableCell>
+                        <TableCell className="pe-4 text-right text-muted-foreground text-xs tabular-nums">{timeAgo(issue.created_at)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </>
+            )}
+          </div>
         </div>
       </div>
+
+      {/* Bulk actions for the selected rows */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-4 z-30 flex justify-center px-3">
+        <AnimatePresence>
+          {picked.length > 0 && !open && (
+            <motion.div
+              role="toolbar"
+              aria-label="Bulk actions"
+              initial={{ y: 16, opacity: 0, scale: 0.96 }}
+              animate={{ y: 0, opacity: 1, scale: 1 }}
+              exit={{ y: 8, opacity: 0, scale: 0.97, transition: { duration: 0.12 } }}
+              transition={{ type: 'spring', stiffness: 520, damping: 46 }}
+              className={barSurface}
+            >
+              <span className="flex h-8 shrink-0 items-center gap-2 ps-2.5 pe-1.5 font-medium">
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-foreground px-1.5 text-primary text-xs tabular-nums dark:bg-primary dark:text-primary-foreground">
+                  {picked.length}
+                </span>
+                <span className="hidden sm:inline">selected</span>
+              </span>
+              <span aria-hidden="true" className="h-5 w-px shrink-0 bg-primary-foreground/20 dark:bg-border" />
+              <Menu>
+                <MenuTrigger className={barButton}>
+                  <BuildingIcon className="size-3.5 opacity-80" aria-hidden="true" />
+                  Department
+                </MenuTrigger>
+                <MenuPopup side="top" sideOffset={8} align="center">
+                  <MenuGroup>
+                    <MenuGroupLabel>Assign to</MenuGroupLabel>
+                    {departments.map((d) => (
+                      <MenuItem key={d.id} onClick={() => bulk({ departmentId: d.id }, `Assigned to ${d.name}`)}>
+                        {d.name}
+                      </MenuItem>
+                    ))}
+                  </MenuGroup>
+                </MenuPopup>
+              </Menu>
+              <Menu>
+                <MenuTrigger className={barButton}>
+                  <CircleDotIcon className="size-3.5 opacity-80" aria-hidden="true" />
+                  Status
+                </MenuTrigger>
+                <MenuPopup side="top" sideOffset={8} align="center">
+                  <MenuGroup>
+                    <MenuGroupLabel>Mark as</MenuGroupLabel>
+                    {STEPS.map((s) => (
+                      <MenuItem key={s} onClick={() => bulk({ status: s }, `Marked ${STATUS[s].label.toLowerCase()}`)}>
+                        <span className={cn('size-1.5 rounded-full', STATUS[s].dot)} aria-hidden="true" />
+                        {STATUS[s].label}
+                      </MenuItem>
+                    ))}
+                  </MenuGroup>
+                </MenuPopup>
+              </Menu>
+              <span aria-hidden="true" className="h-5 w-px shrink-0 bg-primary-foreground/20 dark:bg-border" />
+              <button type="button" aria-label="Clear selection" onClick={() => setSelected([])} className={cn(barButton, 'px-2')}>
+                <XIcon className="size-4" />
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       <ManagePanel issue={open} onClose={() => setOpenId(null)} onChanged={queue.reload} />

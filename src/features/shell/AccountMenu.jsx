@@ -6,7 +6,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { cn } from '@/lib/utils'
 
 // "Asha Kulkarni" -> "AK"; a single word such as a roll number "01fe25bcs385" -> "01".
-const initials = (name) => {
+export const initials = (name) => {
   const words = name.split(/[\s._-]+/).filter(Boolean)
   return (words.length > 1 ? words.map((w) => w[0]).join('') : name).slice(0, 2).toUpperCase()
 }
