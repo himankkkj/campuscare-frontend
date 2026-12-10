@@ -15,6 +15,7 @@ function renderLogin() {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/" element={<p>Home page</p>} />
+        <Route path="/report" element={<p>Report page</p>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -79,6 +80,21 @@ describe('LoginPage', () => {
 
   test('sends an already signed-in user to the home page', () => {
     useAuth.mockReturnValue({ session: { user: { id: 'u1' } }, signIn })
+    renderLogin()
+    expect(screen.getByText('Home page')).toBeInTheDocument()
+  })
+
+  test('back from Google, goes to the page they were trying to open (a sticker link), once', () => {
+    useAuth.mockReturnValue({ session: { user: { id: 'u1' } }, signIn })
+    sessionStorage.setItem('cc:return', '/report?spot=11')
+    renderLogin()
+    expect(screen.getByText('Report page')).toBeInTheDocument()
+    expect(sessionStorage.getItem('cc:return')).toBeNull()
+  })
+
+  test('never follows a return address off this site', () => {
+    useAuth.mockReturnValue({ session: { user: { id: 'u1' } }, signIn })
+    sessionStorage.setItem('cc:return', '//evil.example/report')
     renderLogin()
     expect(screen.getByText('Home page')).toBeInTheDocument()
   })

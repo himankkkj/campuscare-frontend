@@ -17,7 +17,12 @@ export function RequireAuth({ role }) {
       </div>
     )
   }
-  if (!session) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  if (!session) {
+    // Kept in sessionStorage too: Google sign-in leaves the app and comes back to /login without router state.
+    const from = location.pathname + location.search
+    sessionStorage.setItem('cc:return', from)
+    return <Navigate to="/login" replace state={{ from }} />
+  }
   if (error) {
     return (
       <div className="mx-auto grid min-h-dvh max-w-sm place-content-center gap-4 px-4">

@@ -28,12 +28,13 @@ const CATEGORIES = [{ id: 2, name: 'Water & Plumbing' }, { id: 1, name: 'Electri
 const WATER = 'Water & Plumbing'
 
 let similar
-function renderReport() {
+function renderReport(at = '/report') {
   const router = createMemoryRouter(
     [{ path: '/report', element: <ReportPage /> }, { path: '/issues/:id', element: <p>Issue page</p> }],
-    { initialEntries: ['/report'] },
+    { initialEntries: [at] },
   )
   render(<RouterProvider router={router} />)
+  return router
 }
 
 const step = () => screen.getByRole('listitem', { current: 'step' })
@@ -45,6 +46,29 @@ async function fillWhere(user, category = WATER) {
   await pick(user, screen.getByRole('combobox', { name: 'Spot' }), 'Boys washroom')
   await pick(user, screen.getByRole('combobox', { name: 'What kind of problem?' }), category)
 }
+
+describe('ReportPage from a QR sticker', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    useAuth.mockReturnValue({ profile: { id: 'user-1' } })
+    api.mockImplementation((path) => Promise.resolve(path === '/lookups/locations' ? LOCATIONS : path === '/lookups/categories' ? CATEGORIES : []))
+  })
+  afterEach(() => vi.clearAllMocks())
+
+  test("the sticker's spot is filled in, and the address is tidied", async () => {
+    const router = renderReport('/report?spot=11')
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Spot' })).toHaveTextContent('Boys washroom'))
+    expect(screen.getByRole('combobox', { name: 'Building' })).toHaveTextContent('Main Building')
+    expect(screen.getByRole('combobox', { name: 'Floor' })).toHaveTextContent('Floor 2')
+    expect(router.state.location.search).toBe('')
+  })
+
+  test('a sticker for a removed spot says so and leaves the choice to them', async () => {
+    renderReport('/report?spot=999')
+    expect(await screen.findByText("This sticker's spot isn't on the list any more. Pick where you are below.")).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Building' })).toHaveTextContent('Building')
+  })
+})
 
 describe('ReportPage (step flow)', () => {
   beforeEach(() => {

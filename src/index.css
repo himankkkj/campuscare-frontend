@@ -280,3 +280,14 @@
   from { transform: translateX(-100%); }
   to { transform: translateX(300%); }
 }
+
+/* Sticker sheets (admin/StickersPage): A4 with a printer-safe margin, colours kept. */
+@page {
+  size: A4;
+  margin: 10mm;
+}
+@media print {
+  html {
+    print-color-adjust: exact;
+  }
+}

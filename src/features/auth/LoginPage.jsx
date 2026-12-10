@@ -37,6 +37,13 @@ function GoogleIcon() {
   )
 }
 
+// Where to go after signing in: the page that sent them here. Only paths inside this app.
+function returnTo(from) {
+  const saved = from ?? sessionStorage.getItem('cc:return')
+  sessionStorage.removeItem('cc:return')
+  return saved?.startsWith('/') && !saved.startsWith('//') ? saved : '/'
+}
+
 export function LoginPage() {
   const { session, signIn } = useAuth()
   const location = useLocation()
@@ -44,7 +51,7 @@ export function LoginPage() {
   const [redirecting, setRedirecting] = useState(false)
   const [copied, setCopied] = useState(false)
 
-  if (session) return <Navigate to={location.state?.from ?? '/'} replace />
+  if (session) return <Navigate to={returnTo(location.state?.from)} replace />
 
   async function handleSignIn(options) {
     setError(null)

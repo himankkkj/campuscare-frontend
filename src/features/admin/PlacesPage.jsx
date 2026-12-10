@@ -1,8 +1,9 @@
 // Admin: the buildings (and the spots inside them) and the categories students pick from when they
 // report. Names are edited in place; "Remove" archives, so old issues keep their building and
 // category and a removed one can be restored. Changes show on the report form straight away.
-import { ArchiveRestoreIcon, BuildingIcon, ChevronRightIcon, MapPinnedIcon, PlusIcon, TagIcon, Trash2Icon } from 'lucide-react'
+import { ArchiveRestoreIcon, BuildingIcon, ChevronRightIcon, MapPinnedIcon, PlusIcon, QrCodeIcon, TagIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -153,6 +154,11 @@ function Building({ b, reload }) {
         <span className="ms-auto hidden shrink-0 text-muted-foreground text-xs tabular-nums sm:block">
           {live} {live === 1 ? 'spot' : 'spots'} · {issues(b.issues)}
         </span>
+        {!b.archived && live > 0 && (
+          <Button size="icon-xs" variant="ghost" aria-label={`Print QR stickers for ${b.name}`} render={<Link to={`/admin/stickers/${b.id}`} />}>
+            <QrCodeIcon aria-hidden="true" />
+          </Button>
+        )}
         <ArchiveButton
           archived={b.archived}
           what="building"

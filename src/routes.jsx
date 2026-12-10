@@ -49,6 +49,11 @@ export const router = createBrowserRouter([
               },
             ],
           },
+          // Sticker sheets print on their own, without the app around them.
+          {
+            element: <RequireAuth role="admin" />,
+            children: [{ path: '/admin/stickers/:buildingId', lazy: page(() => import('@/features/admin/StickersPage'), (m) => m.StickersPage) }],
+          },
         ],
       },
       { path: '*', element: <Navigate to="/" replace /> },

@@ -36,6 +36,14 @@ describe('RequireAuth', () => {
     expect(screen.queryByText('Home page')).not.toBeInTheDocument()
   })
 
+  test('remembers the full address (a sticker link) for after Google sign-in', () => {
+    useAuth.mockReturnValue({ loading: false, session: null })
+    renderAt('/?spot=11')
+    expect(screen.getByText('Login page')).toBeInTheDocument()
+    expect(sessionStorage.getItem('cc:return')).toBe('/?spot=11')
+    sessionStorage.clear()
+  })
+
   test('sends signed-out visitors to the login page', () => {
     useAuth.mockReturnValue({ loading: false, session: null })
     renderAt('/')

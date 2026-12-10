@@ -3,10 +3,11 @@
 //   2 What   (title, details, photo; the photo uploads in the background)
 //   3 Post   (review, anonymity, post)  ->  success card
 // Validation shows on blur or Continue and clears on edit; the draft is kept in this browser.
+// A QR sticker opens /report?spot=ID: that spot (building, floor, spot) is filled in for them.
 import { ArrowBigUpIcon, ArrowLeftIcon, ArrowRightIcon, CheckIcon, PlusIcon } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { StepIndicator } from '@/components/step-indicator'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -184,10 +185,24 @@ export function ReportPage() {
   const [created, setCreated] = useState(null)
   const upload = useRef(null) // { file, promise } for the photo currently uploading
 
-  const buildings = useApi('/lookups/locations').data ?? []
+  const locations = useApi('/lookups/locations')
+  const buildings = locations.data ?? []
+  const [params, setParams] = useSearchParams()
+  const sticker = params.get('spot')
+  const [stickerNote, setStickerNote] = useState(null)
   const categories = useApi('/lookups/categories').data ?? []
 
   useEffect(() => saveDraft(form), [form])
+
+  // Scanned a sticker: fill in its spot once the list has loaded, then tidy the address.
+  useEffect(() => {
+    if (!sticker || !locations.data) return
+    const b = locations.data.find((x) => x.spots.some((s) => String(s.id) === sticker))
+    const s = b?.spots.find((x) => String(x.id) === sticker)
+    if (s) setForm((f) => ({ ...f, buildingId: String(b.id), floor: String(s.floor), spotId: String(s.id) }))
+    setStickerNote(s ? null : "This sticker's spot isn't on the list any more. Pick where you are below.")
+    setParams({}, { replace: true })
+  }, [sticker, locations.data, setParams])
 
   const building = buildings.find((b) => String(b.id) === form.buildingId)
   const floors = building ? [...new Set(building.spots.map((s) => s.floor))].sort((a, b) => a - b) : []
@@ -357,6 +372,11 @@ export function ReportPage() {
                         {step === 0 && (
                           <>
                             <Heading sub="Pick the exact spot so the right team can find it.">Where is the problem?</Heading>
+                            {stickerNote && (
+                              <Alert variant="warning">
+                                <AlertDescription>{stickerNote}</AlertDescription>
+                              </Alert>
+                            )}
                             <fieldset className="grid gap-2">
                               <legend className="mb-2 font-medium text-sm">Location</legend>
                               <div className="grid gap-2 sm:grid-cols-3">
