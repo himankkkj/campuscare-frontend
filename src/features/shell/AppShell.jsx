@@ -1,10 +1,12 @@
-// The frame every signed-in page lives in, after devl.dev "Team Chat":
-// sidebar on bg-sidebar, the page in a rounded inset panel (my-2 me-2 rounded-2xl border).
+// The frame every signed-in page lives in, after devl.dev "Inset Shell":
+// a 248px sidebar that folds to a 56px icon rail, beside the page in a rounded inset panel.
 // Phones: the sidebar opens as a floating drawer, and a bottom tab bar holds the main destinations.
+import { MotionConfig, motion } from 'motion/react'
 import { PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import { Sheet, SheetPopup } from '@/components/ui/sheet'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { cn } from '@/lib/utils'
 import { ADMIN_NAV, NAV } from './nav'
@@ -28,15 +30,40 @@ function TabLink({ to, label, icon: Icon, end }) {
   )
 }
 
+const KEY = 'campuscare:sidebar-collapsed'
+const readCollapsed = () => {
+  try {
+    return localStorage.getItem(KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
 export function AppShell() {
   const { profile } = useAuth()
   const [drawer, setDrawer] = useState(false)
+  const [collapsed, setCollapsed] = useState(readCollapsed)
+  const toggleCollapsed = () =>
+    setCollapsed((c) => {
+      try {
+        localStorage.setItem(KEY, c ? '0' : '1')
+      } catch {}
+      return !c
+    })
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-sidebar text-foreground text-sm">
-      <aside aria-label="Sidebar" className="hidden w-60 shrink-0 md:block">
-        <Sidebar />
-      </aside>
+    <MotionConfig reducedMotion="user">
+      <TooltipProvider delay={400}>
+        <div className="flex h-dvh overflow-hidden bg-sidebar text-foreground text-sm">
+      <motion.aside
+        aria-label="Sidebar"
+        animate={{ width: collapsed ? 56 : 248 }}
+        initial={false}
+        transition={{ type: 'spring', stiffness: 380, damping: 38 }}
+        className="hidden shrink-0 overflow-hidden md:block"
+      >
+        <Sidebar collapsed={collapsed} />
+      </motion.aside>
 
       {/* Phones: the same sidebar as a floating drawer */}
       <Sheet open={drawer} onOpenChange={setDrawer}>
@@ -44,14 +71,14 @@ export function AppShell() {
           side="left"
           showCloseButton={false}
           aria-label="Menu"
-          className="m-2 h-[calc(100%-1rem)] w-[264px] max-w-[calc(100%-3rem)] overflow-hidden rounded-2xl border bg-sidebar text-foreground text-sm"
+          className="m-2 h-[calc(100%-1rem)] w-[272px] max-w-[calc(100%-3rem)] overflow-hidden rounded-2xl border bg-sidebar text-foreground text-sm"
         >
           <Sidebar onClose={() => setDrawer(false)} />
         </SheetPopup>
       </Sheet>
 
       <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-background pb-16 md:my-2 md:me-2 md:rounded-2xl md:border md:pb-0 md:shadow-xs/5">
-        <Outlet context={{ openNav: () => setDrawer(true) }} />
+        <Outlet context={{ openNav: () => setDrawer(true), collapsed, toggleCollapsed }} />
       </main>
 
       {/* Phones: bottom tab bar */}
@@ -73,6 +100,8 @@ export function AppShell() {
         <TabLink {...NAV[2]} label={NAV[2].short} />
         {profile.role === 'admin' && <TabLink {...ADMIN_NAV[0]} label={ADMIN_NAV[0].short} />}
       </nav>
-    </div>
+        </div>
+      </TooltipProvider>
+    </MotionConfig>
   )
 }

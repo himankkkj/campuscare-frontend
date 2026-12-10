@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/features/auth/AuthProvider'
-import { PageHeader } from '@/features/shell/PageHeader'
+import { PageHeader, PageTitle } from '@/features/shell/PageHeader'
 import { api } from '@/lib/api'
 import { floorLabel, timeAgo } from '@/lib/format'
 import { MAX_PHOTO_INPUT } from '@/lib/image'
@@ -324,11 +324,12 @@ export function ReportPage() {
 
   return (
     <section aria-label="Report an issue" className="flex min-h-0 flex-1 flex-col">
-      <PageHeader title="Report an issue" topic="Three quick steps. Everyone on campus will see it." />
+      <PageHeader title="Report an issue" />
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="flex justify-center px-4 py-6 md:py-10">
-          <div className="w-full max-w-xl overflow-hidden rounded-2xl border bg-card shadow-xs/5">
+        <div className="mx-auto flex w-full max-w-xl flex-col px-4 py-6 md:py-8">
+          <PageTitle title="Report an issue" intro="Three quick steps. Everyone on campus will see it." className="mb-5" />
+          <div className="w-full overflow-hidden rounded-2xl border bg-card shadow-xs/5">
             <div className="border-b px-6 pt-5 pb-4">
               <StepIndicator steps={STEPS} current={created ? STEPS.length : step} />
             </div>

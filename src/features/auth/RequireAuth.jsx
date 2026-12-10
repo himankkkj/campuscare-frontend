@@ -1,4 +1,4 @@
-import { Navigate, Outlet, useLocation } from 'react-router'
+import { Navigate, Outlet, useLocation, useOutletContext } from 'react-router'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
@@ -8,6 +8,7 @@ import { useAuth } from './AuthProvider'
 export function RequireAuth({ role }) {
   const { session, profile, loading, error, signOut } = useAuth()
   const location = useLocation()
+  const outlet = useOutletContext()
 
   if (loading) {
     return (
@@ -29,5 +30,6 @@ export function RequireAuth({ role }) {
     )
   }
   if (role && profile.role !== role) return <Navigate to="/" replace />
-  return <Outlet />
+  // Pass the shell's context (menu, sidebar toggle) through to the page.
+  return <Outlet context={outlet} />
 }

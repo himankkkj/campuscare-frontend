@@ -6,7 +6,7 @@ import { Link, useSearchParams } from 'react-router'
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { PageHeader } from '@/features/shell/PageHeader'
+import { PAGE, PageHeader, PageTitle } from '@/features/shell/PageHeader'
 import { api } from '@/lib/api'
 import { dayLabel } from '@/lib/format'
 import { useApi } from '@/lib/use-api'
@@ -118,17 +118,15 @@ export function FeedPage({ mine = false }) {
 
   return (
     <section aria-label={title} className="flex min-h-0 flex-1 flex-col">
-      <PageHeader icon={icon} title={title} topic={intro}>
-        <SortTabs sort={sort} onSort={setSort} />
-      </PageHeader>
+      <PageHeader title={title} crumbs={building ? [{ label: 'Buildings' }] : category ? [{ label: 'Categories' }] : []} />
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="flex min-h-full flex-col px-1 pt-6 pb-4 md:px-2">
-          <div className="mb-4 px-3">
-            <span className={tile}>{icon}</span>
-            <h2 className="mt-3 font-heading font-semibold text-base">{mine ? 'Your reports' : title}</h2>
-            <p className="mt-0.5 text-pretty text-muted-foreground text-xs">{intro}</p>
-          </div>
+        <div className={PAGE}>
+          <PageTitle icon={icon} title={title} intro={intro} className="mb-5">
+            <SortTabs sort={sort} onSort={setSort} />
+          </PageTitle>
+
+          <div className="-mx-3 flex flex-col">
 
           {feed.error && (
             <div className="px-3">
@@ -191,6 +189,7 @@ export function FeedPage({ mine = false }) {
               </Fragment>
             )
           })}
+          </div>
         </div>
       </div>
     </section>

@@ -72,6 +72,21 @@ describe('AppShell + Sidebar', () => {
     expect(screen.getByText('Report page')).toBeInTheDocument()
   })
 
+  test('the sidebar folds to an icon rail, rows keep their names, and the choice is remembered', async () => {
+    const user = userEvent.setup()
+    localStorage.removeItem('campuscare:sidebar-collapsed')
+    const router = createMemoryRouter([{ element: <AppShell />, children: [{ path: '/', element: <OpenMenu /> }] }], { initialEntries: ['/'] })
+    useAuth.mockReturnValue({ profile: student, signOut: vi.fn() })
+    render(<RouterProvider router={router} />)
+    expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent('CampusCare')
+    await user.click(screen.getByRole('button', { name: 'Collapse sidebar' }))
+    expect(screen.getByRole('button', { name: 'Expand sidebar' })).toHaveAttribute('aria-expanded', 'false')
+    expect(within(sidebar()).getByRole('link', { name: 'My issues' })).toHaveAttribute('aria-label', 'My issues')
+    expect(localStorage.getItem('campuscare:sidebar-collapsed')).toBe('1')
+    await user.click(screen.getByRole('button', { name: 'Expand sidebar' }))
+    expect(localStorage.getItem('campuscare:sidebar-collapsed')).toBe('0')
+  })
+
   test('on phones, the menu button opens the sidebar as a drawer, and it closes again', async () => {
     const user = userEvent.setup()
     const router = createMemoryRouter(

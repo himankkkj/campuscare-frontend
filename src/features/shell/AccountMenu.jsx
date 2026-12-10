@@ -11,8 +11,8 @@ const initials = (name) => {
   return (words.length > 1 ? words.map((w) => w[0]).join('') : name).slice(0, 2).toUpperCase()
 }
 
-// Who is signed in, their role/batch, theme and sign out. `compact` = avatar only (phone top bar).
-export function AccountMenu({ compact = false }) {
+// Who is signed in, their role/batch, theme and sign out. `collapsed` (icon rail) fades the text out.
+export function AccountMenu({ collapsed = false }) {
   const { profile, signOut } = useAuth()
   const detail = profile.role === 'admin' ? 'Admin' : profile.student ? `${profile.student.branch} · ${profile.student.batch}` : 'Student'
 
@@ -20,25 +20,18 @@ export function AccountMenu({ compact = false }) {
     <Menu>
       <MenuTrigger
         aria-label={`Account: ${profile.name}`}
-        className={cn(
-          'flex cursor-pointer items-center gap-2.5 rounded-xl text-left outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',
-          compact ? 'size-11 justify-center' : 'h-12 w-full px-1.5',
-        )}
+        className="flex h-12 w-full cursor-pointer items-center gap-2.5 overflow-hidden rounded-xl px-1.5 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-accent"
       >
         <Avatar className="size-7 shrink-0">
           <AvatarFallback className="bg-brand/20 text-brand-ink text-xs">{initials(profile.name)}</AvatarFallback>
         </Avatar>
-        {!compact && (
-          <>
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate font-medium text-sm leading-tight">{profile.name}</span>
-              <span className="truncate text-muted-foreground text-xs leading-tight">{detail}</span>
-            </span>
-            <ChevronsUpDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          </>
-        )}
+        <span className={cn('flex min-w-0 flex-1 flex-col transition-opacity duration-200', collapsed && 'opacity-0')}>
+          <span className="truncate font-medium text-sm leading-tight">{profile.name}</span>
+          <span className="truncate text-muted-foreground text-xs leading-tight">{detail}</span>
+        </span>
+        <ChevronsUpDownIcon className={cn('size-4 shrink-0 text-muted-foreground', collapsed && 'opacity-0')} aria-hidden="true" />
       </MenuTrigger>
-      <MenuPopup align={compact ? 'end' : 'start'} side={compact ? 'bottom' : 'top'} className="w-64">
+      <MenuPopup align="start" side="top" className="w-64">
         <div className="flex flex-col gap-0.5 px-2 py-1.5">
           <span className="truncate font-medium text-sm">{profile.name}</span>
           <span className="truncate text-muted-foreground text-xs">{profile.email}</span>

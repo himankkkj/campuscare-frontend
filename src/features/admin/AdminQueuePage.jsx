@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { Skeleton } from '@/components/ui/skeleton'
 import { STATUS } from '@/features/feed/status'
-import { PageHeader } from '@/features/shell/PageHeader'
+import { PAGE, PageHeader, PageTitle } from '@/features/shell/PageHeader'
 import { floorLabel, timeAgo } from '@/lib/format'
 import { useApi } from '@/lib/use-api'
 import { cn } from '@/lib/utils'
@@ -90,13 +90,18 @@ export function AdminQueuePage() {
 
   return (
     <section aria-label="Priority queue" className="flex min-h-0 flex-1 flex-col">
-      <PageHeader
-        icon={<ListOrderedIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
+      <PageHeader title="Priority queue" crumbs={[{ label: 'Admin' }]} />
+
+      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className={cn(PAGE, 'max-w-5xl')}>
+      <PageTitle
+        icon={<ListOrderedIcon className="size-4" aria-hidden="true" />}
         title="Priority queue"
-        topic="Ranked by votes, days open and how serious the category is."
+        intro="Ranked by votes, days open and how serious the category is."
+        className="mb-5"
       />
 
-      <div className="flex shrink-0 flex-col gap-3 border-b px-4 py-3 md:flex-row md:items-center md:justify-between">
+      <div className="mb-3 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div role="tablist" aria-label="Filter issues" className="-mx-1 flex gap-1 overflow-x-auto px-1">
           {TABS.map((t) => (
             <button
@@ -127,7 +132,6 @@ export function AdminQueuePage() {
         </label>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
         <div className="overflow-hidden rounded-xl border bg-card shadow-xs/5">
           <div aria-hidden="true" className="hidden grid-cols-[3rem_minmax(0,1fr)_11rem_11rem] gap-3 border-b px-4 py-2 font-medium text-muted-foreground text-xs md:grid">
             <span>Priority</span>
@@ -158,12 +162,13 @@ export function AdminQueuePage() {
             </p>
           )}
 
-          <ul className="divide-y">
+          <ul aria-label="Issues" className="divide-y">
             {shown.map((issue) => (
               <Row key={issue.id} issue={issue} onOpen={() => setOpenId(issue.id)} />
             ))}
           </ul>
         </div>
+      </div>
       </div>
 
       <ManagePanel issue={open} onClose={() => setOpenId(null)} onChanged={queue.reload} />

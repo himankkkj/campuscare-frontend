@@ -29,6 +29,8 @@ function renderQueue(path = '/admin') {
   render(<RouterProvider router={router} />)
 }
 
+const rows = () => within(screen.getByRole('list', { name: 'Issues' })).getAllByRole('listitem')
+
 const openRow = async (user, title) => {
   await user.click(await screen.findByRole('button', { name: new RegExp(title) }))
   return screen.findByRole('dialog', { name: 'Manage issue' })
@@ -47,8 +49,8 @@ describe('AdminQueuePage', () => {
 
   test('lists issues by priority with tab counts', async () => {
     renderQueue()
-    const rows = await screen.findAllByRole('listitem')
-    expect(rows.map((r) => r.textContent)).toEqual([expect.stringMatching(/^52Wire sparking/), expect.stringMatching(/^9buy cheap phones/)])
+    await screen.findByText('Wire sparking')
+    expect(rows().map((r) => r.textContent)).toEqual([expect.stringMatching(/^52Wire sparking/), expect.stringMatching(/^9buy cheap phones/)])
     expect(screen.getByRole('tab', { name: /Overdue\s*1/ })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: /Open\s*2/ })).toHaveAttribute('aria-selected', 'true')
   })
@@ -56,7 +58,7 @@ describe('AdminQueuePage', () => {
   test('tabs refetch with their filter', async () => {
     const user = userEvent.setup()
     renderQueue()
-    await screen.findAllByRole('listitem')
+    await screen.findByText('Wire sparking')
     await user.click(screen.getByRole('tab', { name: /Flagged/ }))
     await waitFor(() => expect(api).toHaveBeenCalledWith('/admin/queue?filter=flagged'))
   })
@@ -64,9 +66,9 @@ describe('AdminQueuePage', () => {
   test('search narrows the list', async () => {
     const user = userEvent.setup()
     renderQueue()
-    await screen.findAllByRole('listitem')
+    await screen.findByText('Wire sparking')
     await user.type(screen.getByRole('textbox'), 'cc-0002')
-    expect(screen.getAllByRole('listitem')).toHaveLength(1)
+    expect(rows()).toHaveLength(1)
     await user.clear(screen.getByRole('textbox'))
     await user.type(screen.getByRole('textbox'), 'zzz')
     expect(screen.getByText('Nothing matches “zzz”.')).toBeInTheDocument()

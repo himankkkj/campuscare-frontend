@@ -1,9 +1,9 @@
 // One issue: the full post, its status timeline, the "fix" photos and the comment thread.
 // Post and comments use the devl.dev "Team Chat" message/thread layout; the timeline follows
 // devl's incident status timeline; the comment box is Team Chat's composer.
-import { ArrowLeftIcon, FlagIcon, SendHorizontalIcon } from 'lucide-react'
+import { FlagIcon, SendHorizontalIcon } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -12,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { toastManager } from '@/components/ui/toast'
 import { IssuePost } from '@/features/feed/IssuePost'
 import { STATUS } from '@/features/feed/status'
-import { PageHeader } from '@/features/shell/PageHeader'
+import { PAGE, PageHeader } from '@/features/shell/PageHeader'
 import { api } from '@/lib/api'
 import { timeAgo } from '@/lib/format'
 import { useApi } from '@/lib/use-api'
@@ -112,7 +112,7 @@ function Composer({ onSend }) {
   }
 
   return (
-    <div className="shrink-0 px-3 pt-1 pb-3 md:px-4">
+    <div className="mx-auto w-full max-w-4xl shrink-0 px-4 pt-1 pb-3 md:px-8">
       {error && <p className="px-1 pb-1.5 text-destructive-foreground text-xs">{error}</p>}
       <div className="rounded-2xl border bg-card shadow-xs/5 transition-shadow focus-within:border-ring/60 focus-within:ring-3 focus-within:ring-ring/16">
         <textarea
@@ -174,15 +174,9 @@ export function IssuePage() {
     }
   }
 
-  const back = (
-    <Button render={<Link to="/" />} aria-label="Back to all issues" size="icon-sm" variant="ghost">
-      <ArrowLeftIcon />
-    </Button>
-  )
-
   return (
     <section aria-label={data?.title ?? 'Issue'} className="flex min-h-0 flex-1 flex-col">
-      <PageHeader icon={back} title={data ? data.code : 'Issue'} topic={data?.title}>
+      <PageHeader title={data ? data.code : 'Issue'} crumbs={[{ label: 'All issues', to: '/' }]}>
         {data && !data.mine && (
           <Menu>
             <MenuTrigger
@@ -205,7 +199,8 @@ export function IssuePage() {
       </PageHeader>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="flex flex-col px-1 pt-4 pb-4 md:px-2">
+        <div className={PAGE}>
+          <div className="-mx-3 flex flex-col">
           {issue.loading && (
             <div aria-busy="true" aria-label="Loading issue" className="flex gap-3 px-3">
               <Skeleton className="h-12 w-9 rounded-lg" />
@@ -258,6 +253,7 @@ export function IssuePage() {
               )}
             </>
           )}
+          </div>
         </div>
       </div>
 
