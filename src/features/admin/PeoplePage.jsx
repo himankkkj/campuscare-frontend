@@ -376,7 +376,7 @@ export function PeoplePage() {
                   <TableHeader>
                     <TableRow className="bg-muted/30 hover:bg-muted/30 [&_th]:h-9 [&_th]:font-medium [&_th]:text-muted-foreground [&_th]:text-xs">
                       <TableHead className="ps-4">
-                        <SortHeader id="name" label="Person" sort={sort} onSort={setSort} />
+                        <SortHeader id="name" label="Person" asc sort={sort} onSort={setSort} />
                       </TableHead>
                       <TableHead className="w-28">Role</TableHead>
                       <TableHead className="w-36">Status</TableHead>

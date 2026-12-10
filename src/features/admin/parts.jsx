@@ -83,13 +83,14 @@ export function Segmented({ id, label, tabs, value, onChange }) {
 // Column header that sorts by `id`; clicking the active one flips the direction.
 // align="end" for right-aligned columns: the arrow goes before the label, so the label lines
 // up with the numbers below it.
-export function SortHeader({ id, label, sort, onSort, align, className }) {
+// Text columns (asc) start A→Z; numbers and dates start with the biggest or newest.
+export function SortHeader({ id, label, sort, onSort, align, asc = false, className }) {
   const on = sort.key === id
   return (
     <button
       type="button"
       aria-label={`Sort by ${label}`}
-      onClick={() => onSort(on ? { key: id, dir: -sort.dir } : { key: id, dir: id === 'department' ? 1 : -1 })}
+      onClick={() => onSort(on ? { key: id, dir: -sort.dir } : { key: id, dir: asc ? 1 : -1 })}
       className={cn(
         '-mx-1 inline-flex cursor-pointer items-center gap-1 rounded px-1 hover:text-foreground',
         align === 'end' && 'flex-row-reverse',

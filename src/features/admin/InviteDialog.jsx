@@ -14,7 +14,7 @@ export function InviteDialog({ open, onOpenChange, admins, students, onSend }) {
   const [busy, setBusy] = useState(false)
 
   const commit = (raw) => {
-    const parts = raw.split(/[\s,;]+/).map((p) => p.trim().toLowerCase()).filter(Boolean)
+    const parts = [...new Set(raw.split(/[\s,;]+/).map((p) => p.trim().toLowerCase()).filter(Boolean))] // no repeats within a paste either
     if (parts.length) setEmails((e) => [...e, ...parts.filter((p) => !e.includes(p))])
     setDraft('')
   }
@@ -39,6 +39,8 @@ export function InviteDialog({ open, onOpenChange, admins, students, onSend }) {
       await onSend(emails)
       setEmails([])
       onOpenChange(false)
+    } catch {
+      // The page already told the admin why; keep the dialog and the addresses to try again.
     } finally {
       setBusy(false)
     }

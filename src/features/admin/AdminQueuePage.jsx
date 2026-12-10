@@ -246,7 +246,7 @@ export function AdminQueuePage() {
                       </TableHead>
                       <TableHead>Issue</TableHead>
                       <TableHead className="w-44">
-                        <SortHeader id="department" label="Department" sort={sort} onSort={setSort} />
+                        <SortHeader id="department" label="Department" asc sort={sort} onSort={setSort} />
                       </TableHead>
                       <TableHead className="w-44">Status</TableHead>
                       <TableHead className="w-20 pe-4">
