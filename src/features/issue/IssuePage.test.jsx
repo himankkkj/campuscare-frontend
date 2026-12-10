@@ -85,6 +85,17 @@ describe('IssuePage', () => {
     expect(toastManager.add).toHaveBeenCalledWith(expect.objectContaining({ title: 'Thanks for flagging it' }))
   })
 
+  test('opened from a post’s comment button, the comment box is focused; otherwise it is not', async () => {
+    const router = createMemoryRouter([{ path: '/issues/:id', element: <IssuePage /> }], {
+      initialEntries: [{ pathname: '/issues/1', state: { comment: true } }],
+    })
+    render(<RouterProvider router={router} />)
+    expect(await screen.findByRole('textbox', { name: 'Write a comment' })).toHaveFocus()
+    document.body.innerHTML = ''
+    renderIssue()
+    expect(await screen.findByRole('textbox', { name: 'Write a comment' })).not.toHaveFocus()
+  })
+
   test('you cannot flag your own post', async () => {
     issue.mine = true
     renderIssue()

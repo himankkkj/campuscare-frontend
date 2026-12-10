@@ -3,7 +3,7 @@
 // devl's incident status timeline; the comment box is Team Chat's composer.
 import { CheckIcon, FlagIcon, RotateCcwIcon, SendHorizontalIcon } from 'lucide-react'
 import { useState } from 'react'
-import { useParams } from 'react-router'
+import { useLocation, useParams } from 'react-router'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -156,7 +156,8 @@ function Comment({ comment }) {
   )
 }
 
-function Composer({ onSend }) {
+// autoFocus: opened from a post's comment button, so the student can type straight away.
+function Composer({ onSend, autoFocus = false }) {
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState(null)
@@ -182,6 +183,7 @@ function Composer({ onSend }) {
       <div className="rounded-2xl border bg-card shadow-xs/5 transition-shadow focus-within:border-ring/60 focus-within:ring-3 focus-within:ring-ring/16">
         <textarea
           aria-label="Write a comment"
+          autoFocus={autoFocus}
           rows={1}
           maxLength={1000}
           value={text}
@@ -216,6 +218,7 @@ function Composer({ onSend }) {
 
 export function IssuePage() {
   const { id } = useParams()
+  const location = useLocation()
   const issue = useApi(`/issues/${id}`)
   const data = issue.data
 
@@ -338,7 +341,7 @@ export function IssuePage() {
         </div>
       </div>
 
-      {data && <Composer onSend={comment} />}
+      {data && <Composer onSend={comment} autoFocus={Boolean(location.state?.comment)} />}
     </section>
   )
 }

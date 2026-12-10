@@ -225,6 +225,32 @@ function Lightbox({ src, alt, onClose }) {
   )
 }
 
+// The newest comment under a post, so progress shows without opening it. "Admin" and
+// "Reporter" are marked; the full thread is one tap away.
+function LatestComment({ issue }) {
+  const c = issue.latest_comment
+  const more = (issue.comments ?? 1) - 1
+  return (
+    <Link
+      to={`/issues/${issue.id}`}
+      aria-label={`Latest comment on "${issue.title}": ${c.author ?? 'Anonymous reporter'}: ${c.body}`}
+      className="relative z-10 mt-0.5 flex flex-col gap-0.5 rounded-xl bg-muted/50 px-3 py-2 text-xs outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <span className="flex min-w-0 items-center gap-1.5">
+        <span className="truncate font-medium text-foreground">{c.author ?? 'Anonymous reporter'}</span>
+        {c.is_admin && <span className="shrink-0 rounded-full bg-brand/16 px-1.5 font-medium text-brand-ink">Admin</span>}
+        {c.is_reporter && <span className="shrink-0 rounded-full border px-1.5 text-muted-foreground">Reporter</span>}
+        <span aria-hidden="true" className="text-muted-foreground">
+          ·
+        </span>
+        <span className="shrink-0 text-muted-foreground tabular-nums">{timeAgo(c.created_at)}</span>
+      </span>
+      <span className="line-clamp-2 text-pretty text-muted-foreground leading-relaxed [overflow-wrap:anywhere]">{c.body}</span>
+      {more > 0 && <span className="font-medium text-muted-foreground">View all {issue.comments} comments</span>}
+    </Link>
+  )
+}
+
 // full = detail page: no truncation, landmark shown, the title is a heading instead of a link.
 export function IssuePost({ issue, onVote, full = false }) {
   const [photoOpen, setPhotoOpen] = useState(false)
@@ -308,9 +334,11 @@ export function IssuePost({ issue, onVote, full = false }) {
 
         <div className="-ms-2 mt-0.5 flex items-center gap-6 text-muted-foreground">
           {!full && (
+            // Opens the issue with the comment box focused, ready to type.
             <Link
               to={`/issues/${issue.id}`}
-              aria-label={`${issue.comments ?? 0} comments on "${issue.title}"`}
+              state={{ comment: true }}
+              aria-label={`Comment on "${issue.title}", ${issue.comments ?? 0} ${issue.comments === 1 ? 'comment' : 'comments'}`}
               className={cn(
                 'relative z-10 flex h-8 items-center gap-1.5 rounded-full px-2 text-xs outline-none hover:bg-info/10 hover:text-info-foreground focus-visible:ring-2 focus-visible:ring-ring',
                 press,
@@ -323,6 +351,8 @@ export function IssuePost({ issue, onVote, full = false }) {
           <VoteButton voted={issue.voted} upvotes={issue.upvotes} onVote={onVote} title={issue.title} />
           <ShareButton issue={issue} />
         </div>
+
+        {!full && issue.latest_comment && <LatestComment issue={issue} />}
       </div>
 
       <Lightbox src={photoOpen ? issue.photo_url : null} alt={alt} onClose={closePhoto} />
