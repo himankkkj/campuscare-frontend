@@ -1,6 +1,7 @@
 // One issue in the feed, laid out like a devl.dev "Team Chat" message row:
 // fixed left column (votes instead of an avatar), author + time, text, a card (photo), chips.
 import { ArrowBigUpIcon, ClockAlertIcon, MessageSquareIcon } from 'lucide-react'
+import { Link } from 'react-router'
 import { cn } from '@/lib/utils'
 import { floorLabel, timeAgo } from '@/lib/format'
 import { STATUS, categoryTone } from './status'
@@ -25,19 +26,21 @@ export function VoteButton({ voted, upvotes, onVote, title }) {
   )
 }
 
-export function IssuePost({ issue, onVote }) {
+// full = detail page: no truncation, landmark shown, title is a heading instead of a link.
+export function IssuePost({ issue, onVote, full = false }) {
   const status = STATUS[issue.status] ?? STATUS.open
-  const where = [issue.building, floorLabel(issue.floor), issue.spot].join(' · ')
+  const where = [issue.building, floorLabel(issue.floor), issue.spot, full && issue.landmark].filter(Boolean).join(' · ')
 
   return (
     <article
       aria-label={issue.title}
       className={cn(
         'group/msg relative flex gap-3 rounded-xl px-3 pt-2 pb-2 transition-colors duration-300 [&:not(:first-child)]:mt-1.5',
-        issue.is_overdue ? 'bg-warning/6 hover:bg-warning/8' : 'hover:bg-accent/50',
+        issue.is_overdue ? 'bg-warning/6' : '',
+        !full && (issue.is_overdue ? 'hover:bg-warning/8' : 'hover:bg-accent/50'),
       )}
     >
-      <div className="w-9 shrink-0">
+      <div className="relative z-10 w-9 shrink-0">
         <VoteButton voted={issue.voted} upvotes={issue.upvotes} onVote={onVote} title={issue.title} />
       </div>
 
@@ -51,10 +54,19 @@ export function IssuePost({ issue, onVote }) {
           <span className="ms-auto hidden shrink-0 font-mono text-muted-foreground text-xs sm:inline">{issue.code}</span>
         </div>
 
-        <p className="text-pretty font-medium leading-6 [overflow-wrap:anywhere]">{issue.title}</p>
+        {full ? (
+          <h2 className="text-pretty font-semibold text-lg leading-7 [overflow-wrap:anywhere]">{issue.title}</h2>
+        ) : (
+          <Link
+            to={`/issues/${issue.id}`}
+            className="text-pretty font-medium leading-6 outline-none [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-xl hover:underline focus-visible:after:ring-2 focus-visible:after:ring-ring"
+          >
+            {issue.title}
+          </Link>
+        )}
         <p className="text-muted-foreground text-xs">{where}</p>
         {issue.description && (
-          <p className="mt-1 line-clamp-3 max-w-[75ch] text-pretty leading-6 [overflow-wrap:anywhere]">{issue.description}</p>
+          <p className={cn("mt-1 max-w-[75ch] text-pretty leading-6 [overflow-wrap:anywhere]", !full && "line-clamp-3")}>{issue.description}</p>
         )}
 
         {issue.photo_url && (

@@ -95,6 +95,12 @@ describe('FeedPage', () => {
     expect(screen.getByText('Report page')).toBeInTheDocument()
   })
 
+  test('each post links to its issue page', async () => {
+    renderFeed()
+    const post = await screen.findByRole('article', { name: 'Loose wire' })
+    expect(within(post).getByRole('link', { name: 'Loose wire' })).toHaveAttribute('href', '/issues/1')
+  })
+
   test('My issues asks only for my reports, newest first', async () => {
     renderFeed('/', { mine: true })
     await waitFor(() => expect(api).toHaveBeenCalledWith('/issues?sort=new&mine=true'))
