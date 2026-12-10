@@ -11,5 +11,11 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: './src/test/setup.js',
+    coverage: {
+      include: ['src/**'],
+      // coss ui kit, its hooks, tests and one-line wiring files are not ours to cover
+      exclude: ['src/components/ui/**', 'src/hooks/**', 'src/lib/composer-*', 'src/**/*.test.*', 'src/test/**', 'src/main.jsx'],
+      reporter: ['text-summary', 'text'],
+    },
   },
 })

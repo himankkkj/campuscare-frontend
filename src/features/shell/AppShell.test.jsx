@@ -1,10 +1,14 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RouterProvider, createMemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { api } from '@/lib/api'
 import { AppShell } from './AppShell'
+import { PageHeader } from './PageHeader'
+
+// A page that renders the real header, which carries the phone menu button.
+const OpenMenu = () => <PageHeader title="Feed" />
 
 vi.mock('@/features/auth/AuthProvider', () => ({ useAuth: vi.fn() }))
 vi.mock('@/lib/api', () => ({ api: vi.fn() }))
@@ -66,6 +70,21 @@ describe('AppShell + Sidebar', () => {
     renderShell(student)
     await userEvent.click(within(sidebar().parentElement).getByRole('link', { name: 'Report an issue' }))
     expect(screen.getByText('Report page')).toBeInTheDocument()
+  })
+
+  test('on phones, the menu button opens the sidebar as a drawer, and it closes again', async () => {
+    const user = userEvent.setup()
+    const router = createMemoryRouter(
+      [{ element: <AppShell />, children: [{ path: '/', element: <OpenMenu /> }] }],
+      { initialEntries: ['/'] },
+    )
+    useAuth.mockReturnValue({ profile: student, signOut: vi.fn() })
+    render(<RouterProvider router={router} />)
+    await user.click(screen.getByRole('button', { name: 'Open menu' }))
+    const drawer = await screen.findByRole('dialog')
+    expect(within(drawer).getByRole('link', { name: /All issues/ })).toBeInTheDocument()
+    await user.click(within(drawer).getByRole('button', { name: 'Close menu' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
   test('account menu shows who is signed in and signs out', async () => {
