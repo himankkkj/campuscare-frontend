@@ -1,0 +1,20 @@
+// "just now", "12m", "3h", "4d", then a date. Short, like Reddit and Slack.
+export function timeAgo(date, now = Date.now()) {
+  const s = Math.max(0, (now - new Date(date).getTime()) / 1000)
+  if (s < 60) return 'just now'
+  if (s < 3600) return `${Math.floor(s / 60)}m`
+  if (s < 86400) return `${Math.floor(s / 3600)}h`
+  if (s < 86400 * 30) return `${Math.floor(s / 86400)}d`
+  return new Date(date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+}
+
+// Day separator label for the feed: Today, Yesterday, or "12 Dec".
+export function dayLabel(date, now = new Date()) {
+  const d = new Date(date)
+  const days = Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 86400000)
+  if (days === 0) return 'Today'
+  if (days === 1) return 'Yesterday'
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+}
+
+export const floorLabel = (floor) => (floor === 0 ? 'Ground floor' : `Floor ${floor}`)

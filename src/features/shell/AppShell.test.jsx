@@ -1,0 +1,78 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { RouterProvider, createMemoryRouter } from 'react-router'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { useAuth } from '@/features/auth/AuthProvider'
+import { api } from '@/lib/api'
+import { AppShell } from './AppShell'
+
+vi.mock('@/features/auth/AuthProvider', () => ({ useAuth: vi.fn() }))
+vi.mock('@/lib/api', () => ({ api: vi.fn() }))
+
+const student = {
+  name: '01fe25bcs385',
+  email: '01fe25bcs385@kletech.ac.in',
+  role: 'student',
+  student: { batch: '2025-2029', branch: 'Computer Science' },
+}
+
+const RESPONSES = {
+  '/lookups/locations': [{ id: 2, name: 'CSE Block', spots: [] }, { id: 7, name: 'Boys Hostel', spots: [] }],
+  '/lookups/categories': [{ id: 1, name: 'Electrical' }, { id: 2, name: 'Water & Plumbing' }],
+  '/issues/counts': { open: 5, overdue: 1, buildings: { 2: 3 }, categories: { 1: 4 } },
+}
+
+function renderShell(profile, path = '/') {
+  const signOut = vi.fn()
+  useAuth.mockReturnValue({ profile, signOut })
+  const router = createMemoryRouter(
+    [{ element: <AppShell />, children: [{ path: '/', element: <p>Feed page</p> }, { path: '/report', element: <p>Report page</p> }] }],
+    { initialEntries: [path] },
+  )
+  render(<RouterProvider router={router} />)
+  return { signOut }
+}
+
+const sidebar = () => screen.getByRole('navigation', { name: 'Campus' })
+
+describe('AppShell + Sidebar', () => {
+  beforeEach(() => api.mockImplementation((path) => Promise.resolve(RESPONSES[path])))
+  afterEach(() => vi.clearAllMocks())
+
+  test('shows the page and the main destinations', () => {
+    renderShell(student)
+    expect(screen.getByText('Feed page')).toBeInTheDocument()
+    for (const name of ['All issues', 'My issues', 'Campus dashboard']) {
+      expect(within(sidebar()).getByRole('link', { name: new RegExp(name) })).toBeInTheDocument()
+    }
+  })
+
+  test('lists buildings and categories from the database, with open counts', async () => {
+    renderShell(student)
+    expect(await within(sidebar()).findByRole('link', { name: /CSE Block\s*3/ })).toHaveAttribute('href', '/?building=2')
+    expect(within(sidebar()).getByRole('link', { name: /Electrical\s*4/ })).toHaveAttribute('href', '/?category=1')
+    expect(await screen.findByText('5 open · 1 overdue')).toBeInTheDocument()
+  })
+
+  test('students do not see admin links; admins do', () => {
+    renderShell(student)
+    expect(screen.queryByRole('link', { name: /Priority queue/ })).not.toBeInTheDocument()
+    document.body.innerHTML = ''
+    renderShell({ ...student, role: 'admin', student: null })
+    expect(within(sidebar()).getByRole('link', { name: /Priority queue/ })).toBeInTheDocument()
+  })
+
+  test('Report an issue opens the report page', async () => {
+    renderShell(student)
+    await userEvent.click(within(sidebar().parentElement).getByRole('link', { name: 'Report an issue' }))
+    expect(screen.getByText('Report page')).toBeInTheDocument()
+  })
+
+  test('account menu shows who is signed in and signs out', async () => {
+    const { signOut } = renderShell(student)
+    await userEvent.click(screen.getByRole('button', { name: /Account: 01fe25bcs385/ }))
+    expect(await screen.findByText('Computer Science · 2025-2029', { selector: 'div span' })).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Sign out' }))
+    expect(signOut).toHaveBeenCalled()
+  })
+})
