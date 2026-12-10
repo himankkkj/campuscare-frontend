@@ -1,52 +1,57 @@
 import { Navigate, createBrowserRouter } from 'react-router'
-import { AdminQueuePage } from '@/features/admin/AdminQueuePage'
-import { PeoplePage } from '@/features/admin/PeoplePage'
-import { LoginPage } from '@/features/auth/LoginPage'
+import { Spinner } from '@/components/ui/spinner'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import { AppShell } from '@/features/shell/AppShell'
-import { FeedPage } from '@/features/feed/FeedPage'
-import { IssuePage } from '@/features/issue/IssuePage'
-import { ReportPage } from '@/features/report/ReportPage'
-import { ComingSoon } from '@/features/shell/ComingSoon'
+
+// Every page is its own chunk, downloaded the first time it is opened, so a student never
+// downloads the admin pages and nobody downloads the login animation once signed in.
+// The guard and the shell stay in the main bundle: every signed-in page needs them.
+const page = (load, pick, props) => async () => {
+  const Page = pick(await load())
+  return { Component: props ? () => <Page {...props} /> : Page }
+}
+
+const Feed = () => import('@/features/feed/FeedPage')
 
 export const router = createBrowserRouter([
-  { path: '/login', element: <LoginPage /> },
   {
-    element: <RequireAuth />,
+    // Shown only while the very first page's chunk downloads.
+    hydrateFallbackElement: (
+      <div className="grid min-h-dvh place-items-center" aria-busy="true">
+        <Spinner className="size-6" />
+      </div>
+    ),
     children: [
+      { path: '/login', lazy: page(() => import('@/features/auth/LoginPage'), (m) => m.LoginPage) },
       {
-        element: <AppShell />,
+        element: <RequireAuth />,
         children: [
           {
-            path: '/',
-            element: <FeedPage />,
-          },
-          {
-            path: '/report',
-            element: <ReportPage />,
-          },
-          { path: '/issues/:id', element: <IssuePage /> },
-          {
-            path: '/my-issues',
-            element: <FeedPage mine />,
-          },
-          {
-            path: '/dashboard',
-            element: <ComingSoon title="Campus dashboard" description="How fast each department fixes issues, and what's overdue." />,
-          },
-          {
-            element: <RequireAuth role="admin" />,
+            element: <AppShell />,
             children: [
+              { path: '/', lazy: page(Feed, (m) => m.FeedPage) },
+              { path: '/my-issues', lazy: page(Feed, (m) => m.FeedPage, { mine: true }) },
+              { path: '/report', lazy: page(() => import('@/features/report/ReportPage'), (m) => m.ReportPage) },
+              { path: '/issues/:id', lazy: page(() => import('@/features/issue/IssuePage'), (m) => m.IssuePage) },
               {
-                path: '/admin',
-                element: <AdminQueuePage />,
+                path: '/dashboard',
+                lazy: page(() => import('@/features/shell/ComingSoon'), (m) => m.ComingSoon, {
+                  title: 'Campus dashboard',
+                  description: "How fast each department fixes issues, and what's overdue.",
+                }),
               },
-              { path: '/admin/people', element: <PeoplePage /> },
+              {
+                element: <RequireAuth role="admin" />,
+                children: [
+                  { path: '/admin', lazy: page(() => import('@/features/admin/AdminQueuePage'), (m) => m.AdminQueuePage) },
+                  { path: '/admin/people', lazy: page(() => import('@/features/admin/PeoplePage'), (m) => m.PeoplePage) },
+                ],
+              },
             ],
           },
         ],
       },
+      { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
-  { path: '*', element: <Navigate to="/" replace /> },
 ])

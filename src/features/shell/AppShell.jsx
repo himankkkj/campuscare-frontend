@@ -4,7 +4,7 @@
 import { MotionConfig, motion } from 'motion/react'
 import { PlusIcon } from 'lucide-react'
 import { useState } from 'react'
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useNavigation } from 'react-router'
 import { Sheet, SheetPopup } from '@/components/ui/sheet'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -42,6 +42,7 @@ const readCollapsed = () => {
 export function AppShell() {
   const { profile } = useAuth()
   const [drawer, setDrawer] = useState(false)
+  const navigation = useNavigation()
   const [collapsed, setCollapsed] = useState(readCollapsed)
   const toggleCollapsed = () =>
     setCollapsed((c) => {
@@ -78,6 +79,12 @@ export function AppShell() {
       </Sheet>
 
       <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-background pb-16 md:my-2 md:me-2 md:rounded-2xl md:border md:pb-0 md:shadow-xs/5">
+        {/* While the next page's code downloads, the current page stays and this bar shows. */}
+        {navigation.state === 'loading' && (
+          <div role="progressbar" aria-label="Loading page" className="absolute inset-x-0 top-0 z-20 h-0.5 overflow-hidden">
+            <div className="h-full w-1/3 animate-[route-progress_1s_ease-in-out_infinite] rounded-full bg-brand motion-reduce:w-full motion-reduce:animate-none" />
+          </div>
+        )}
         <Outlet context={{ openNav: () => setDrawer(true), collapsed, toggleCollapsed }} />
       </main>
 

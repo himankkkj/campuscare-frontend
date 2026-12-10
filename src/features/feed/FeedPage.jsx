@@ -68,7 +68,7 @@ export function FeedPage({ mine = false }) {
   if (building) query.set('building', building)
   if (category) query.set('category', category)
   if (mine) query.set('mine', 'true')
-  const feed = useApi(`/issues?${query}`)
+  const feed = useApi(`/issues?${query}`, { keep: true })
 
   const buildings = useApi('/lookups/locations').data
   const categories = useApi('/lookups/categories').data
@@ -126,7 +126,7 @@ export function FeedPage({ mine = false }) {
             <SortTabs sort={sort} onSort={setSort} />
           </PageTitle>
 
-          <div className="-mx-3 flex flex-col">
+          <div aria-busy={feed.refreshing || undefined} className={cn('-mx-3 flex flex-col transition-opacity duration-150', feed.refreshing && 'opacity-60')}>
 
           {feed.error && (
             <div className="px-3">

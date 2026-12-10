@@ -58,12 +58,16 @@ describe('AdminQueuePage', () => {
     expect(screen.getByRole('tab', { name: /Open\s*2/ })).toHaveAttribute('aria-selected', 'true')
   })
 
-  test('tabs refetch with their filter', async () => {
+  test('switching tabs filters instantly: one request for the whole queue, the table never blanks', async () => {
     const user = userEvent.setup()
     renderQueue()
     await screen.findByRole('table', { name: 'Issues' })
+    expect(rows()).toHaveLength(2)
     await user.click(screen.getByRole('tab', { name: /Flagged/ }))
-    await waitFor(() => expect(api).toHaveBeenCalledWith('/admin/queue?filter=flagged'))
+    expect(rows().map((r) => r.textContent)).toEqual([expect.stringContaining('buy cheap phones')]) // synchronously, no loading state
+    await user.click(screen.getByRole('tab', { name: /Overdue/ }))
+    expect(rows().map((r) => r.textContent)).toEqual([expect.stringContaining('Wire sparking')])
+    expect(api.mock.calls.filter(([p]) => p.startsWith('/admin/queue'))).toEqual([['/admin/queue?filter=all']])
   })
 
   test('search narrows the list', async () => {
@@ -152,7 +156,8 @@ describe('AdminQueuePage', () => {
     await within(overview).findByText('Oldest open for 20 days')
     expect(overview).toHaveTextContent('Average fix time3d')
     await user.click(within(overview).getByRole('button', { name: /Overdue/ }))
-    await waitFor(() => expect(api).toHaveBeenCalledWith('/admin/queue?filter=overdue'))
+    expect(screen.getByRole('tab', { name: /Overdue/ })).toHaveAttribute('aria-selected', 'true')
+    expect(rows()).toHaveLength(1)
   })
 
   test('column headers sort the table, and clicking again flips the order', async () => {

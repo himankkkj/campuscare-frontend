@@ -268,3 +268,9 @@
     display: none;
   }
 }
+
+/* Indeterminate bar while a lazy page's code loads (AppShell). Transform only. */
+@keyframes route-progress {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}

@@ -1,7 +1,7 @@
 // Admin priority queue, after devl.dev "Admin Users": headline stats, segmented filters with
 // counts, search, a sortable table you can select rows in, and a floating bar to change many
 // issues at once. Clicking a row opens the slide-over to act on one issue.
-import { BuildingIcon, CircleDotIcon, ListOrderedIcon, MessageSquareWarningIcon, SearchIcon, XIcon } from 'lucide-react'
+import { BuildingIcon, CircleDotIcon, ClockAlertIcon, ListOrderedIcon, MessageSquareWarningIcon, SearchIcon, XIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
@@ -20,12 +20,14 @@ import { cn } from '@/lib/utils'
 import { ManagePanel } from './ManagePanel'
 import { SortHeader, Segmented, StatStrip, barButton, barSurface } from './parts'
 
+// The whole queue is fetched once; each tab is a filter in the browser, so switching tabs
+// needs no request and the table never blanks. `test` matches the server's own tab rules.
 const TABS = [
-  { id: 'open', label: 'Open' },
-  { id: 'unassigned', label: 'Unassigned' },
-  { id: 'overdue', label: 'Overdue' },
-  { id: 'flagged', label: 'Flagged' },
-  { id: 'fixed', label: 'Awaiting confirmation' },
+  { id: 'open', label: 'Open', test: (i) => i.status !== 'fixed' },
+  { id: 'unassigned', label: 'Unassigned', test: (i) => !i.department_id && i.status !== 'fixed' },
+  { id: 'overdue', label: 'Overdue', test: (i) => i.is_overdue },
+  { id: 'flagged', label: 'Flagged', test: (i) => i.report_count > 0 },
+  { id: 'fixed', label: 'Awaiting confirmation', test: (i) => i.status === 'fixed' },
 ]
 const STEPS = ['assigned', 'in_progress', 'fixed']
 
@@ -49,12 +51,12 @@ function Priority({ value }) {
   )
 }
 
-function Chips({ issue }) {
+function Chips({ issue, overdue = true }) {
   const status = STATUS[issue.status] ?? STATUS.open
-  const chip = 'inline-flex h-6 items-center gap-1.5 rounded-full border bg-background px-2 text-xs dark:bg-input/32'
+  const chip = 'inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full border bg-background px-2 text-xs dark:bg-input/32'
   return (
     <>
-      {issue.is_overdue && <span className={cn(chip, 'border-warning/40 bg-warning/10 font-medium text-amber-800 dark:text-warning-foreground')}>Overdue</span>}
+      {overdue && issue.is_overdue &&<span className={cn(chip, 'border-warning/40 bg-warning/10 font-medium text-amber-800 dark:text-warning-foreground')}>Overdue</span>}
       {issue.report_count > 0 && (
         <span className={cn(chip, 'border-destructive/40 text-destructive-foreground')} title={`Flagged by ${issue.report_count}`}>
           <MessageSquareWarningIcon className="size-3" aria-hidden="true" />
@@ -73,8 +75,9 @@ const where = (i) => `${[i.building, floorLabel(i.floor), i.spot].join(' · ')} 
 
 export function AdminQueuePage() {
   const [params, setParams] = useSearchParams()
-  const filter = TABS.some((t) => t.id === params.get('filter')) ? params.get('filter') : 'open'
-  const queue = useApi(`/admin/queue?filter=${filter}`)
+  const tab = TABS.find((t) => t.id === params.get('filter')) ?? TABS[0]
+  const filter = tab.id
+  const queue = useApi('/admin/queue?filter=all')
   const departments = useApi('/lookups/departments').data ?? []
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState({ key: 'priority', dir: -1 })
@@ -86,7 +89,8 @@ export function AdminQueuePage() {
   const stats = queue.data?.stats
   const q = query.trim().toLowerCase()
   const shown = items
-    .filter((i) => !q || `${i.title} ${i.code} ${i.building} ${i.spot} ${i.department ?? ''}`.toLowerCase().includes(q))
+    .filter(tab.test)
+    .filter((i) => !q ||`${i.title} ${i.code} ${i.building} ${i.spot} ${i.department ?? ''}`.toLowerCase().includes(q))
     .sort((a, b) => SORTERS[sort.key](a, b) * sort.dir || a.id - b.id)
   const open = items.find((i) => i.id === openId) ?? null
 
@@ -96,7 +100,7 @@ export function AdminQueuePage() {
   const toggle = (id, on) => setSelected((s) => (on ? [...s, id] : s.filter((x) => x !== id)))
   const setFilter = (id) => {
     setSelected([])
-    setParams({ filter: id })
+    setParams({ filter: id }, { replace: true })
   }
 
   async function bulk(change, label) {
@@ -244,9 +248,11 @@ export function AdminQueuePage() {
                       <TableHead className="w-44">
                         <SortHeader id="department" label="Department" sort={sort} onSort={setSort} />
                       </TableHead>
-                      <TableHead className="w-40">Status</TableHead>
-                      <TableHead className="w-20 pe-4 text-right">
-                        <SortHeader id="age" label="Age" sort={sort} onSort={setSort} />
+                      <TableHead className="w-44">Status</TableHead>
+                      <TableHead className="w-20 pe-4">
+                        <div className="flex justify-end">
+                          <SortHeader id="age" label="Age" align="end" sort={sort} onSort={setSort} />
+                        </div>
                       </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -275,11 +281,22 @@ export function AdminQueuePage() {
                         </TableCell>
                         <TableCell className={cn('truncate', !issue.department && 'text-muted-foreground')}>{issue.department ?? 'Unassigned'}</TableCell>
                         <TableCell>
-                          <span className="flex flex-wrap gap-1">
-                            <Chips issue={issue} />
+                          {/* One line per row: flags + status. Overdue shows in the Age column. */}
+                          <span className="flex gap-1">
+                            <Chips issue={issue} overdue={false} />
                           </span>
                         </TableCell>
-                        <TableCell className="pe-4 text-right text-muted-foreground text-xs tabular-nums">{timeAgo(issue.created_at)}</TableCell>
+                        <TableCell className="pe-4 text-right text-xs tabular-nums">
+                          {issue.is_overdue ? (
+                            <span title="Overdue: open for more than 14 days" className="inline-flex items-center gap-1 font-medium text-amber-800 dark:text-warning-foreground">
+                              <ClockAlertIcon className="size-3.5" aria-hidden="true" />
+                              {timeAgo(issue.created_at)}
+                              <span className="sr-only">, overdue</span>
+                            </span>
+                          ) : (
+                            <span className="text-muted-foreground">{timeAgo(issue.created_at)}</span>
+                          )}
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
