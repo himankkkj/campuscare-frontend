@@ -36,3 +36,24 @@ describe('buildSeries', () => {
     expect(buildSeries([r('reported', 'A', 1)], 'category', 'reported', periods).map((x) => x.name)).toEqual(['A'])
   })
 })
+
+describe('department verdicts and the summary sentence', async () => {
+  const { summary, verdict } = await import('./DashboardPage')
+  const d = (name, median_fix_hours, overdue = 0) => ({ name, median_fix_hours, overdue })
+
+  test('overdue beats slow beats on track; no fixes yet is its own thing', () => {
+    expect(verdict(d('A', 10, 2), 20).label).toBe('2 overdue')
+    expect(verdict(d('A', 31), 20).label).toBe('Slower than usual')
+    expect(verdict(d('A', 30), 20).label).toBe('On track')
+    expect(verdict(d('A', 30), null).label).toBe('On track')
+    expect(verdict(d('A', null), 20).label).toBe('No fixes yet')
+  })
+
+  test('the sentence names where things are overdue and who is slowest', () => {
+    expect(summary([d('A', 100, 1), d('B', 50, 2), d('C', 10, 1)], { overdue: 4, median_fix_hours: 20 })).toBe(
+      '4 issues are overdue in A, B and C. A is slowest at 4d, 5× the campus typical of 20h.',
+    )
+    expect(summary([d('A', 25), d('B', null)], { overdue: 0, median_fix_hours: 20 })).toBe('Nothing is overdue. A is slowest at 25h.')
+    expect(summary([d('A', 10, 1)], { overdue: 1, median_fix_hours: null })).toBe('1 issue is overdue in A.')
+  })
+})

@@ -44,15 +44,15 @@ describe('DashboardPage', () => {
     expect(tiles).toHaveTextContent('Fixed14In the last 30 days')
   })
 
-  test('departments are ranked slowest first, overdue marked, no fixes yet last', async () => {
+  test('departments: most urgent first, each with a verdict in words, and a summary sentence', async () => {
     render(<RouterProvider router={createMemoryRouter([{ path: '/', element: <DashboardPage /> }])} />)
     const list = await screen.findByRole('list', { name: 'Departments' })
-    const rows = within(list).getAllByRole('listitem').map((li) => li.textContent)
-    expect(rows).toEqual([
-      expect.stringMatching(/^Plumbing4 open2 overdue4d to fix5 fixed in the last 30 days · oldest open issue 21 days$/),
-      expect.stringMatching(/^Electrical Maintenance2 open20h to fix6 fixed in the last 30 days · oldest open issue 3 days$/),
-      expect.stringMatching(/^IT Cell0 openNo fixes yet0 fixed in the last 30 days$/),
-    ])
+    const rows = within(list).getAllByRole('listitem')
+    expect(rows.map((li) => li.firstChild.textContent)).toEqual(['Plumbing2 overdue', 'Electrical MaintenanceOn track', 'IT CellNo fixes yet'])
+    expect(rows[0]).toHaveTextContent('4d')
+    expect(rows[0]).toHaveTextContent('4 open · 2 overdue · 5 fixed in 30 days')
+    expect(screen.getByText('2 issues are overdue in Plumbing. Plumbing is slowest at 4d, 3.2× the campus typical of 30h.')).toBeInTheDocument()
+    expect(screen.getByText('Campus typical, 30h')).toBeInTheDocument()
   })
 
   test('the trend card: fixes in the range, the backlog change, a week by keyboard, ranges and a table', async () => {

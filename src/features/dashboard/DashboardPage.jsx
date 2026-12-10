@@ -4,7 +4,7 @@
 // (one hue, the value as text beside each bar), a metric card with two lines for the weekly trend,
 // and stacked monthly bars with a share table.
 // Text never wears the chart colour.
-import { ChartColumnIcon, ClockAlertIcon, RefreshCwIcon } from 'lucide-react'
+import { ChartColumnIcon, CircleCheckIcon, ClockAlertIcon, MinusIcon, RefreshCwIcon, TimerIcon } from 'lucide-react'
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -27,37 +27,63 @@ function Tile({ label, value, note, tone }) {
   )
 }
 
-// One department: name, its typical fix time as a bar (longer = slower) with the value beside it,
-// then its open / overdue / fixed counts as text.
-function Department({ d, slowest }) {
+// A department's verdict, worst first: overdue issues, then slower than the campus, then fine.
+// Status colours always come with an icon and words, never colour alone.
+export function verdict(d, campus) {
+  if (d.overdue > 0) return { rank: 0, label: `${d.overdue} overdue`, Icon: ClockAlertIcon, tone: 'bg-destructive/10 text-destructive-foreground' }
+  if (d.median_fix_hours == null) return { rank: 3, label: 'No fixes yet', Icon: MinusIcon, tone: 'bg-muted text-muted-foreground' }
+  if (campus && d.median_fix_hours > campus * 1.5) return { rank: 1, label: 'Slower than usual', Icon: TimerIcon, tone: 'bg-warning/14 text-amber-800 dark:text-warning-foreground' }
+  return { rank: 2, label: 'On track', Icon: CircleCheckIcon, tone: 'bg-success/10 text-success-foreground' }
+}
+
+const COLS = 'md:grid md:grid-cols-[minmax(0,1.5fr)_minmax(0,2fr)_4rem_4.5rem_5.5rem] md:items-center md:gap-4'
+
+// One row: name and verdict, the typical fix time as a bar (longer = slower) against the campus
+// typical line, then open / overdue / fixed this month (as columns on wide screens, a line on phones).
+function Department({ d, slowest, campus }) {
+  const v = verdict(d, campus)
   const width = d.median_fix_hours == null ? 0 : Math.max(3, (d.median_fix_hours / slowest) * 100)
   return (
-    <li className="grid gap-1.5 py-3 first:pt-0 last:pb-0">
-      <div className="flex items-baseline justify-between gap-3">
+    <li className={cn('grid gap-2 py-3 first:pt-0 last:pb-0', COLS)}>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <span className="truncate font-medium">{d.name}</span>
-        <span className="shrink-0 text-muted-foreground text-xs tabular-nums">
-          {d.open} open
-          {d.overdue > 0 && (
-            <span className="ms-2 inline-flex items-center gap-1 font-medium text-amber-800 dark:text-warning-foreground">
-              <ClockAlertIcon className="size-3" aria-hidden="true" />
-              {d.overdue} overdue
-            </span>
-          )}
+        <span className={cn('inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 font-medium text-xs', v.tone)}>
+          <v.Icon className="size-3" aria-hidden="true" />
+          {v.label}
         </span>
       </div>
       <div className="flex items-center gap-3">
-        <div className="h-2.5 flex-1">
+        <div className="relative h-2.5 flex-1">
           {width > 0 && <div aria-hidden="true" className="h-full rounded-e-[4px] bg-chart-1" style={{ width: `${width}%` }} />}
+          {campus != null && (
+            <span aria-hidden="true" className="absolute -inset-y-1 w-px bg-foreground/60" style={{ left: `${(campus / slowest) * 100}%` }} />
+          )}
         </div>
-        <span className="w-24 shrink-0 text-right text-sm tabular-nums">
-          {d.median_fix_hours == null ? <span className="text-muted-foreground text-xs">No fixes yet</span> : `${hoursLabel(d.median_fix_hours)} to fix`}
-        </span>
+        <span className="w-14 shrink-0 text-right font-medium text-sm tabular-nums">{hoursLabel(d.median_fix_hours)}</span>
       </div>
-      <span className="text-muted-foreground text-xs tabular-nums">
-        {d.fixed_30d} fixed in the last 30 days{d.oldest_open_days != null && ` · oldest open issue ${d.oldest_open_days} ${d.oldest_open_days === 1 ? 'day' : 'days'}`}
+      <span className="text-muted-foreground text-xs tabular-nums md:hidden">
+        {d.open} open · {d.overdue} overdue · {d.fixed_30d} fixed in 30 days
       </span>
+      <span className="hidden text-right text-sm tabular-nums md:block">{d.open}</span>
+      <span className={cn('hidden text-right text-sm tabular-nums md:block', d.overdue ? 'font-medium text-destructive-foreground' : 'text-muted-foreground')}>{d.overdue}</span>
+      <span className="hidden text-right text-sm tabular-nums md:block">{d.fixed_30d}</span>
     </li>
   )
+}
+
+// One sentence an admin can act on: what is overdue where, and who is slowest compared with the campus.
+export function summary(departments, totals) {
+  const overdue = departments.filter((d) => d.overdue > 0).map((d) => d.name)
+  const list = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
+  const first =
+    totals.overdue > 0
+      ? `${totals.overdue} ${totals.overdue === 1 ? 'issue is' : 'issues are'} overdue in ${list(overdue)}.`
+      : 'Nothing is overdue.'
+  const slow = departments.find((d) => d.median_fix_hours != null)
+  const campus = totals.median_fix_hours
+  if (!slow || !campus) return first
+  const times = slow.median_fix_hours / campus
+  return `${first} ${slow.name} is slowest at ${hoursLabel(slow.median_fix_hours)}${times >= 1.5 ? `, ${times.toFixed(1).replace(/\.0$/, '')}× the campus typical of ${hoursLabel(campus)}` : ''}.`
 }
 
 function Section({ id, title, note, children }) {
@@ -77,11 +103,16 @@ function Section({ id, title, note, children }) {
 export function DashboardPage() {
   const dash = useApi('/dashboard')
   const data = dash.data
-  // Slowest first; departments with no fixes yet go last.
+  const campus = data?.totals.median_fix_hours
+  // Most urgent first: overdue (most first), then slower than usual, on track, no fixes yet; slowest first within each.
   const departments = [...(data?.departments ?? [])].sort(
-    (a, b) => (b.median_fix_hours ?? -1) - (a.median_fix_hours ?? -1) || b.open - a.open || a.name.localeCompare(b.name),
+    (a, b) =>
+      verdict(a, campus).rank - verdict(b, campus).rank ||
+      b.overdue - a.overdue ||
+      (b.median_fix_hours ?? -1) - (a.median_fix_hours ?? -1) ||
+      a.name.localeCompare(b.name),
   )
-  const slowest = Math.max(1, ...departments.map((d) => d.median_fix_hours ?? 0))
+  const slowest = Math.max(1, campus ?? 0, ...departments.map((d) => d.median_fix_hours ?? 0))
   const t = data?.totals
 
   return (
@@ -129,10 +160,29 @@ export function DashboardPage() {
                 <Tile label="Fixed" value={t.fixed_30d} note="In the last 30 days" />
               </div>
 
-              <Section id="dash-departments" title="Departments, slowest first" note="Typical time from report to fix (median, last 90 days).">
-                <ul aria-label="Departments" className="divide-y">
+              <Section id="dash-departments" title="Departments, most urgent first" note={summary([...departments].sort((a, b) => (b.median_fix_hours ?? -1) - (a.median_fix_hours ?? -1)), t)}>
+                <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground text-xs">
+                  <span className="flex items-center gap-1.5">
+                    <span aria-hidden="true" className="h-2 w-4 rounded-e-[3px] bg-chart-1" />
+                    Typical time to fix (median, last 90 days)
+                  </span>
+                  {campus != null && (
+                    <span className="flex items-center gap-1.5">
+                      <span aria-hidden="true" className="h-3 w-px bg-foreground/60" />
+                      Campus typical, {hoursLabel(campus)}
+                    </span>
+                  )}
+                </div>
+                <div aria-hidden="true" className={cn('hidden border-b pb-2 text-muted-foreground text-xs', COLS)}>
+                  <span>Department</span>
+                  <span>Typical time to fix</span>
+                  <span className="text-right">Open</span>
+                  <span className="text-right">Overdue</span>
+                  <span className="text-right">Fixed, 30d</span>
+                </div>
+                <ul aria-label="Departments" className="divide-y md:[&>li]:py-3 md:[&>li:first-child]:pt-3">
                   {departments.map((d) => (
-                    <Department key={d.id} d={d} slowest={slowest} />
+                    <Department key={d.id} d={d} slowest={slowest} campus={campus} />
                   ))}
                 </ul>
               </Section>
