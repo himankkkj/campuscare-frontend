@@ -76,6 +76,37 @@ describe('PeoplePage', () => {
     expect(api).toHaveBeenCalledWith('/admin/users/s1/ban', { method: 'POST', body: JSON.stringify({ banned: true }) })
   })
 
+  test('clicking a person opens their details with their posts; acting from there asks first', async () => {
+    const user = userEvent.setup()
+    api.mockImplementation((path) =>
+      Promise.resolve(
+        path === '/admin/people'
+          ? PEOPLE
+          : path === '/admin/users/s1'
+            ? { ...PEOPLE.people[1], banned_at: null, recent: [{ id: 9, code: 'CC-0009', title: 'Tap leaking', status: 'open', created_at: new Date().toISOString() }] }
+            : {},
+      ),
+    )
+    renderPeople()
+    await screen.findByRole('table', { name: 'People' })
+    await user.click(within(row('Asha')).getByRole('button', { name: /^Asha/ }))
+    const drawer = await screen.findByRole('dialog', { name: 'Asha details' })
+    expect(await within(drawer).findByRole('link', { name: 'Tap leaking' })).toHaveAttribute('href', '/issues/9')
+    await user.click(within(drawer).getByRole('button', { name: 'Make admin' }))
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('Make Asha an admin?')
+  })
+
+  test('the role pill is a menu; picking Admin asks to confirm', async () => {
+    const user = userEvent.setup()
+    renderPeople()
+    await screen.findByRole('table', { name: 'People' })
+    expect(within(row('Admin')).queryByRole('button', { name: /Role for/ })).not.toBeInTheDocument() // not for yourself
+    await user.click(within(row('Asha')).getByRole('button', { name: 'Role for Asha: Student' }))
+    await user.click(await screen.findByRole('menuitemradio', { name: /Admin/ }))
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('Make Asha an admin?')
+    expect(api).not.toHaveBeenCalledWith('/admin/users/s1/role', expect.anything())
+  })
+
   test('a pending invite can be revoked', async () => {
     const user = userEvent.setup()
     renderPeople()

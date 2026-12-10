@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest'
-import { dayLabel, floorLabel, hoursLabel, timeAgo } from './format'
+import { ago, dayLabel, floorLabel, hoursLabel, timeAgo } from './format'
 
 const NOW = new Date('2026-12-10T15:00:00').getTime()
-const ago = (s) => new Date(NOW - s * 1000)
+const secondsAgo = (s) => new Date(NOW - s * 1000)
 
 describe('timeAgo', () => {
   test.each([
@@ -15,15 +15,15 @@ describe('timeAgo', () => {
     [86400, '1d'],
     [29 * 86400, '29d'],
   ])('%is ago -> %s', (seconds, expected) => {
-    expect(timeAgo(ago(seconds), NOW)).toBe(expected)
+    expect(timeAgo(secondsAgo(seconds), NOW)).toBe(expected)
   })
 
   test('older than 30 days shows a date', () => {
-    expect(timeAgo(ago(40 * 86400), NOW)).toMatch(/^\d{1,2} [A-Z][a-z]{2}$/)
+    expect(timeAgo(secondsAgo(40 * 86400), NOW)).toMatch(/^\d{1,2} [A-Z][a-z]{2}$/)
   })
 
   test('a timestamp slightly in the future (clock skew) is "just now", not negative', () => {
-    expect(timeAgo(ago(-30), NOW)).toBe('just now')
+    expect(timeAgo(secondsAgo(-30), NOW)).toBe('just now')
   })
 })
 
@@ -42,4 +42,10 @@ test('floorLabel names the ground floor', () => {
 
 test('hoursLabel shows hours, then days, and a dash when unknown', () => {
   expect([hoursLabel(null), hoursLabel(5), hoursLabel(47), hoursLabel(72)]).toEqual(['—', '5h', '47h', '3d'])
+})
+
+test('ago reads as a phrase', () => {
+  expect(ago(new Date(NOW - 10_000), NOW)).toBe('just now')
+  expect(ago(new Date(NOW - 7200_000), NOW)).toBe('2h ago')
+  expect(ago(new Date(NOW - 40 * 86400_000), NOW)).toMatch(/^\d{1,2} [A-Z][a-z]{2}$/)
 })

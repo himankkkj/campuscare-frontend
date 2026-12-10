@@ -1,25 +1,43 @@
 // Admin > People, after devl.dev "Admin Users": who uses CampusCare, who can manage it, and who
 // is banned. Stats on top, segmented filters, search, a sortable table with a menu per person,
 // and an invite dialog for new admins. Every change that takes something away asks first.
-import { EllipsisIcon, SearchIcon, ShieldCheckIcon, ShieldIcon, UserPlusIcon, UserRoundCheckIcon, UserRoundXIcon, UsersIcon } from 'lucide-react'
+import {
+  ChevronDownIcon,
+  EllipsisIcon,
+  FilterIcon,
+  SearchIcon,
+  ShieldCheckIcon,
+  ShieldIcon,
+  UserCogIcon,
+  UserPlusIcon,
+  UserRoundCheckIcon,
+  UserRoundXIcon,
+  UsersIcon,
+} from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { ConfirmDialog } from '@/components/confirm-dialog'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
-import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from '@/components/ui/menu'
+import { Menu, MenuItem, MenuPopup, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from '@/components/ui/menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { toastManager } from '@/components/ui/toast'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { PAGE, PageHeader, PageTitle } from '@/features/shell/PageHeader'
 import { api } from '@/lib/api'
-import { initials, timeAgo } from '@/lib/format'
+import { timeAgo } from '@/lib/format'
 import { useApi } from '@/lib/use-api'
 import { cn } from '@/lib/utils'
 import { InviteDialog } from './InviteDialog'
-import { SortHeader, Segmented, StatStrip } from './parts'
+import { PersonDrawer } from './PersonDrawer'
+import { PersonAvatar, SortHeader, Segmented, StatStrip, press } from './parts'
+
+const ROLES = [
+  { value: 'student', label: 'Student', description: 'Reports issues, upvotes and comments.' },
+  { value: 'admin', label: 'Admin', description: 'Assigns issues, marks them fixed, removes posts and bans students.' },
+]
+const ring = 'outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 const TABS = [
   { id: 'all', label: 'All' },
@@ -41,19 +59,19 @@ const SORTERS = {
   last_post: (a, b) => new Date(a.last_post_at ?? 0) - new Date(b.last_post_at ?? 0),
 }
 
-function Person({ person, me }) {
+function Person({ person, me, onOpen }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <Avatar className={cn('size-8 shrink-0', person.banned && 'opacity-70 grayscale')}>
-        <AvatarFallback className={cn('text-xs', person.role === 'admin' ? 'bg-brand/20 text-brand-ink' : 'bg-muted')}>
-          {initials(person.name || person.email)}
-        </AvatarFallback>
-      </Avatar>
+      <PersonAvatar person={person} />
       <div className="flex min-w-0 flex-col">
-        <span className="flex items-center gap-1.5 truncate font-medium">
+        <button
+          type="button"
+          onClick={onOpen}
+          className={cn('flex w-fit max-w-full cursor-pointer items-center gap-1.5 truncate rounded text-left font-medium hover:underline', ring)}
+        >
           <span className="truncate">{person.name || person.email}</span>
           {me && <span className="font-normal text-muted-foreground text-xs">you</span>}
-        </span>
+        </button>
         <span className="truncate text-muted-foreground text-xs">{person.invite ? "Hasn't signed in yet" : person.email}</span>
       </div>
     </div>
@@ -98,6 +116,18 @@ export function PeoplePage() {
   const [inviting, setInviting] = useState(false)
   const [confirm, setConfirm] = useState(null) // { kind, person }; kept while the dialog animates out
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [detailId, setDetailId] = useState(null)
+  const [detailOpen, setDetailOpen] = useState(false)
+  const ask = (kind, person) => {
+    setConfirm({ kind, person })
+    setConfirmOpen(true)
+  }
+  const openDetails = (person) => {
+    setDetailId(person.id)
+    setDetailOpen(true)
+  }
+  // Rows open the details drawer, except clicks on their own buttons and menus.
+  const rowClick = (person) => (e) => !e.target.closest('button, [role=menuitem], [role=menuitemradio], a') && openDetails(person)
 
   const everyone = [
     ...(people.data?.people ?? []),
@@ -176,27 +206,28 @@ export function PeoplePage() {
   }
 
   const actionsFor = (p) =>
-    p.invite ? ['revoke'] : p.role === 'admin' ? ['demote'] : ['promote', p.banned ? 'unban' : 'ban']
+    p.invite ? ['revoke'] : p.role === 'admin' ? ['demote'] : p.banned ? ['unban'] : ['promote', 'ban']
 
   const rowMenu = (p) =>
     p.id === profile.id ? (
       <span className="block size-8" />
     ) : (
       <Menu>
-        <MenuTrigger aria-label={`Actions for ${p.name || p.email}`} render={<Button size="icon-sm" variant="ghost" />}>
+        <MenuTrigger aria-label={`Actions for ${p.name || p.email}`} render={<Button size="icon-sm" variant="ghost" className={press} />}>
           <EllipsisIcon />
         </MenuTrigger>
         <MenuPopup align="end" className="w-52">
-          {actionsFor(p).map((kind, i) => {
+          <MenuItem onClick={() => openDetails(p)}>
+            <UserCogIcon aria-hidden="true" />
+            View details
+          </MenuItem>
+          {actionsFor(p).map((kind) => {
             const Icon = { promote: ShieldCheckIcon, demote: ShieldIcon, ban: UserRoundXIcon, unban: UserRoundCheckIcon, revoke: UserRoundXIcon }[kind]
             const label = { promote: 'Make admin', demote: 'Remove admin access', ban: 'Ban student', unban: 'Unban', revoke: 'Revoke invite' }[kind]
             const destructive = ['demote', 'ban', 'revoke'].includes(kind)
             return [
-              i > 0 && destructive && <MenuSeparator key={`sep-${kind}`} />,
-              <MenuItem key={kind} variant={destructive ? 'destructive' : undefined} onClick={() => {
-                  setConfirm({ kind, person: p })
-                  setConfirmOpen(true)
-                }}>
+              destructive && <MenuSeparator key={`sep-${kind}`} />,
+              <MenuItem key={kind} variant={destructive ? 'destructive' : undefined} onClick={() => ask(kind, p)}>
                 <Icon aria-hidden="true" />
                 {label}
               </MenuItem>,
@@ -206,7 +237,39 @@ export function PeoplePage() {
       </Menu>
     )
 
+  // The role pill is itself the menu to change it, as in devl. Not for yourself, invites or banned students.
+  const roleMenu = (p) =>
+    p.id === profile.id || p.invite || p.banned ? (
+      <RolePill role={p.role} />
+    ) : (
+      <Menu>
+        <MenuTrigger
+          aria-label={`Role for ${p.name}: ${p.role === 'admin' ? 'Admin' : 'Student'}`}
+          className={cn("group/role relative inline-flex cursor-pointer items-center gap-1 rounded-full after:absolute after:-inset-x-1 after:-inset-y-2 after:content-['']", ring)}
+        >
+          <RolePill role={p.role} />
+          <ChevronDownIcon
+            aria-hidden="true"
+            className="size-3.5 text-muted-foreground opacity-0 transition-opacity group-hover/role:opacity-100 group-data-popup-open/role:opacity-100 pointer-coarse:opacity-100"
+          />
+        </MenuTrigger>
+        <MenuPopup align="start" className="w-64">
+          <MenuRadioGroup value={p.role} onValueChange={(role) => role !== p.role && ask(role === 'admin' ? 'promote' : 'demote', p)}>
+            {ROLES.map((r) => (
+              <MenuRadioItem key={r.value} value={r.value}>
+                <span className="flex flex-col py-0.5">
+                  <span className="font-medium">{r.label}</span>
+                  <span className="text-pretty text-muted-foreground text-xs">{r.description}</span>
+                </span>
+              </MenuRadioItem>
+            ))}
+          </MenuRadioGroup>
+        </MenuPopup>
+      </Menu>
+    )
+
   const dialog = confirm && ACTIONS[confirm.kind](confirm.person)
+  const detail = everyone.find((p) => p.id === detailId) ?? null
 
   return (
     <section aria-label="People" className="flex min-h-0 flex-1 flex-col">
@@ -215,7 +278,7 @@ export function PeoplePage() {
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className={cn(PAGE, 'max-w-5xl gap-5')}>
           <PageTitle icon={<UsersIcon className="size-4" aria-hidden="true" />} title="People" intro="Who uses CampusCare, who can manage it, and who is banned.">
-            <Button onClick={() => setInviting(true)}>
+            <Button className={press} onClick={() => setInviting(true)}>
               <UserPlusIcon aria-hidden="true" />
               Invite admins
             </Button>
@@ -268,10 +331,18 @@ export function PeoplePage() {
             {people.error && <p className="px-4 py-6 text-destructive-foreground text-sm">Couldn't load people. Check your connection and refresh.</p>}
 
             {!people.loading && !people.error && shown.length === 0 && (
-              <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
-                <p className="font-medium">{q ? `Nobody matches “${query.trim()}”` : tab === 'banned' ? 'Nobody is banned' : tab === 'invited' ? 'No invites pending' : 'Nobody here yet'}</p>
+              <div className="flex flex-col items-center gap-4 px-6 py-14 text-center">
+                <span className="flex size-10 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+                  {q ? <SearchIcon className="size-4.5" aria-hidden="true" /> : <FilterIcon className="size-4.5" aria-hidden="true" />}
+                </span>
+                <div className="flex max-w-72 flex-col gap-1">
+                  <p className="text-balance font-medium">
+                    {q ? `Nobody matches “${query.trim()}”` : tab === 'banned' ? 'Nobody is banned' : tab === 'invited' ? 'No invites pending' : 'Nobody here yet'}
+                  </p>
+                  <p className="text-pretty text-muted-foreground text-xs">{q ? 'Search works on names and emails.' : 'Try another filter.'}</p>
+                </div>
                 {(q || tab !== 'all') && (
-                  <Button size="sm" variant="outline" onClick={() => {
+                  <Button size="sm" variant="outline" className={press} onClick={() => {
                       setQuery('')
                       showTab('all')
                     }}>
@@ -286,11 +357,11 @@ export function PeoplePage() {
                 {/* Phones: a list */}
                 <ul aria-label="People" className="divide-y md:hidden">
                   {shown.map((p) => (
-                    <li key={p.id} className="flex items-center gap-3 px-4 py-3">
+                    <li key={p.id} className="flex cursor-pointer items-center gap-3 px-4 py-3" onClick={rowClick(p)}>
                       <div className="min-w-0 flex-1">
-                        <Person person={p} me={p.id === profile.id} />
+                        <Person person={p} me={p.id === profile.id} onOpen={() => openDetails(p)} />
                         <div className="mt-1.5 flex flex-wrap items-center gap-2 ps-11">
-                          <RolePill role={p.role} />
+                          {roleMenu(p)}
                           <StatusTag person={p} />
                           {p.strikes > 0 && <span className="text-muted-foreground text-xs">{p.strikes} strikes</span>}
                         </div>
@@ -321,13 +392,11 @@ export function PeoplePage() {
                   </TableHeader>
                   <TableBody>
                     {shown.map((p) => (
-                      <TableRow key={p.id}>
+                      <TableRow key={p.id} className="cursor-pointer" onClick={rowClick(p)}>
                         <TableCell className="py-2.5 ps-4">
-                          <Person person={p} me={p.id === profile.id} />
+                          <Person person={p} me={p.id === profile.id} onOpen={() => openDetails(p)} />
                         </TableCell>
-                        <TableCell>
-                          <RolePill role={p.role} />
-                        </TableCell>
+                        <TableCell>{roleMenu(p)}</TableCell>
                         <TableCell>
                           <StatusTag person={p} />
                         </TableCell>
@@ -353,6 +422,16 @@ export function PeoplePage() {
         onSend={invite}
         admins={everyone.filter((p) => p.role === 'admin').map((p) => p.email)}
         students={accounts.filter((p) => p.role === 'student').map((p) => p.email)}
+      />
+      <PersonDrawer
+        person={detail}
+        open={detailOpen && Boolean(detail)}
+        onOpenChange={setDetailOpen}
+        me={profile.id}
+        actions={detail ? actionsFor(detail) : []}
+        onAction={(kind) => ask(kind, detail)}
+        rolePill={detail && <RolePill role={detail.role} />}
+        statusTag={detail && <StatusTag person={detail} />}
       />
       {dialog && <ConfirmDialog open={confirmOpen} onOpenChange={setConfirmOpen} {...dialog} />}
     </section>

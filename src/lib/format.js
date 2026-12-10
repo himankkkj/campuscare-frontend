@@ -27,3 +27,9 @@ export const initials = (name) => {
   const words = name.split(/[\s._-]+/).filter(Boolean)
   return (words.length > 1 ? words.map((w) => w[0]).join('') : name).slice(0, 2).toUpperCase()
 }
+
+// timeAgo as a phrase: "just now", "5m ago", or a date once it's older than a month.
+export const ago = (date, now) => {
+  const t = timeAgo(date, now)
+  return t === 'just now' || !/^\d+[mhd]$/.test(t) ? t : `${t} ago`
+}
