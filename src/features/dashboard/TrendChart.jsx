@@ -7,7 +7,7 @@
 import { ArrowDownRightIcon, ArrowUpRightIcon, MinusIcon } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useId, useState } from 'react'
-import { Tabs, TabsList, TabsTab } from '@/components/ui/tabs'
+import { LiquidSegments } from '@/components/ui/liquid-segments'
 import { cn } from '@/lib/utils'
 import { niceStep, Roll, useWidth } from './Roll'
 
@@ -148,22 +148,17 @@ export function TrendChart({ weeks }) {
             <span className="text-muted-foreground">{focus ? `Week of ${weekLabel(focus.week)}` : range.caption}</span>
           </div>
         </div>
-        <Tabs
+        <LiquidSegments
+          aria-label="Range"
+          size="sm"
           value={rangeId}
           onValueChange={(v) => {
             setScrubbing(false)
             setActive(null)
             setRangeId(v)
           }}
-        >
-          <TabsList aria-label="Range">
-            {RANGES.map((r) => (
-              <TabsTab key={r.id} value={r.id} aria-label={r.caption} className="px-2 text-muted-foreground text-xs tabular-nums sm:text-xs">
-                {r.label}
-              </TabsTab>
-            ))}
-          </TabsList>
-        </Tabs>
+          options={RANGES.map((r) => ({ value: r.id, label: <span title={r.caption}>{r.label}</span> }))}
+        />
       </div>
 
       <div

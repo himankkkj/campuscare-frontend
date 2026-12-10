@@ -125,17 +125,17 @@ describe('People: white-box', () => {
     await renderPeople()
     const overview = screen.getByRole('region', { name: 'Overview' })
     await user.click(within(overview).getByRole('button', { name: /Students/ }))
-    expect(screen.getByRole('tab', { name: /Students/ })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('radio', { name: /Students/ })).toHaveAttribute('aria-checked', 'true')
     await user.click(within(overview).getByRole('button', { name: /Admins/ }))
-    expect(screen.getByRole('tab', { name: /Invited/ })).toHaveAttribute('aria-selected', 'true') // invites pending
+    expect(screen.getByRole('radio', { name: /Invited/ })).toHaveAttribute('aria-checked', 'true') // invites pending
     await user.click(within(overview).getByRole('button', { name: /Banned/ }))
-    expect(screen.getByRole('tab', { name: /Banned/ })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('radio', { name: /Banned/ })).toHaveAttribute('aria-checked', 'true')
 
     await user.type(screen.getByRole('searchbox', { name: 'Search people' }), 'nobody')
     expect(screen.getByText('Nobody matches “nobody”')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Show everyone' }))
     expect(screen.getByRole('searchbox', { name: 'Search people' })).toHaveValue('')
-    expect(screen.getByRole('tab', { name: /All/ })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('radio', { name: /All/ })).toHaveAttribute('aria-checked', 'true')
   })
 
   test('a failure to load people says so', async () => {

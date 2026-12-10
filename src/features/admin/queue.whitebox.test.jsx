@@ -128,7 +128,7 @@ describe('priority queue: white-box', () => {
     render(<RouterProvider router={createMemoryRouter([{ path: '/admin', element: <AdminQueuePage /> }], { initialEntries: ['/admin'] })} />)
     expect(await screen.findByText('Nothing here. The queue is clear.')).toBeInTheDocument()
     await user.click(within(screen.getByRole('region', { name: 'Overview' })).getByRole('button', { name: /Open/ }))
-    expect(screen.getByRole('tab', { name: /Unassigned/ })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('radio', { name: /Unassigned/ })).toHaveAttribute('aria-checked', 'true')
   })
 
   // The phone list's row button, and a click on a plain table cell (not a button) both open the panel

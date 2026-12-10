@@ -5,6 +5,7 @@
 // every number, which light mode's contrast needs.
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useState } from 'react'
+import { LiquidSegments } from '@/components/ui/liquid-segments'
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import { niceStep, Roll, useWidth } from './Roll'
@@ -105,19 +106,14 @@ export function BreakdownChart({ months }) {
             {column === null ? `${periods[0].label} – ${periods.at(-1).label}` : periods[column].label}
           </span>
         </div>
-        <div className="flex gap-2">
-          <Select items={MEASURES.map((m) => ({ value: m.id, label: m.label }))} value={measure.id} onValueChange={pick(setMeasureId)}>
-            <SelectTrigger aria-label="Measure" size="sm" className="w-auto min-w-26">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectPopup>
-              {MEASURES.map((m) => (
-                <SelectItem key={m.id} value={m.id}>
-                  {m.label}
-                </SelectItem>
-              ))}
-            </SelectPopup>
-          </Select>
+        <div className="flex flex-wrap items-center gap-2">
+          <LiquidSegments
+            aria-label="Measure"
+            size="sm"
+            value={measure.id}
+            onValueChange={pick(setMeasureId)}
+            options={MEASURES.map((m) => ({ value: m.id, label: m.label }))}
+          />
           <Select
             items={SLICES.map((s) => ({ value: s.id, label: `By ${s.label.toLowerCase()}` }))}
             value={slice.id}

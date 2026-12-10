@@ -71,7 +71,7 @@ describe('DashboardPage', () => {
     await user.keyboard('{Home}')
     expect(within(card).getByRole('status')).toHaveTextContent('Week of 21 SeptReported 16 Fixed 14')
 
-    await user.click(within(card).getByRole('tab', { name: 'Last 4 weeks' }))
+    await user.click(within(card).getByRole('radio', { name: '4W' }))
     expect(within(card).getByText('94', { selector: '.sr-only' })).toBeInTheDocument() // 22 + 23 + 24 + 25
     await user.click(within(card).getByText('Show as table'))
     expect(within(within(card).getByRole('table')).getAllByRole('row')).toHaveLength(5)

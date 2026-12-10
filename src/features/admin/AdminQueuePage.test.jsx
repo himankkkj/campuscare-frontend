@@ -54,8 +54,8 @@ describe('AdminQueuePage', () => {
     renderQueue()
     await screen.findByRole('table', { name: 'Issues' })
     expect(rows().map((r) => r.textContent)).toEqual([expect.stringMatching(/^52Wire sparking/), expect.stringMatching(/^9buy cheap phones/)])
-    expect(screen.getByRole('tab', { name: /Overdue\s*1/ })).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: /Open\s*2/ })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('radio', { name: /Overdue\s*1/ })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: /Open\s*2/ })).toHaveAttribute('aria-checked', 'true')
   })
 
   test('switching tabs filters instantly: one request for the whole queue, the table never blanks', async () => {
@@ -63,9 +63,9 @@ describe('AdminQueuePage', () => {
     renderQueue()
     await screen.findByRole('table', { name: 'Issues' })
     expect(rows()).toHaveLength(2)
-    await user.click(screen.getByRole('tab', { name: /Flagged/ }))
+    await user.click(screen.getByRole('radio', { name: /Flagged/ }))
     expect(rows().map((r) => r.textContent)).toEqual([expect.stringContaining('buy cheap phones')]) // synchronously, no loading state
-    await user.click(screen.getByRole('tab', { name: /Overdue/ }))
+    await user.click(screen.getByRole('radio', { name: /Overdue/ }))
     expect(rows().map((r) => r.textContent)).toEqual([expect.stringContaining('Wire sparking')])
     expect(api.mock.calls.filter(([p]) => p.startsWith('/admin/queue'))).toEqual([['/admin/queue?filter=all']])
   })
@@ -156,7 +156,7 @@ describe('AdminQueuePage', () => {
     await within(overview).findByText('Oldest open for 20 days')
     expect(overview).toHaveTextContent('Average fix time3d')
     await user.click(within(overview).getByRole('button', { name: /Overdue/ }))
-    expect(screen.getByRole('tab', { name: /Overdue/ })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('radio', { name: /Overdue/ })).toHaveAttribute('aria-checked', 'true')
     expect(rows()).toHaveLength(1)
   })
 

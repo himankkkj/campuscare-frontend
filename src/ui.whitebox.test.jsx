@@ -1,5 +1,6 @@
 // White-box tests for UI pieces: sidebar sections folding, the header count without overdue
-// issues, the photo tray's drag-leave and MB sizes, and a campus board character with no flap.
+// issues, the photo tray's drag-leave and MB sizes, a campus board character with no flap, and
+// Liquid Segments' keyboard and controlled value.
 import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RouterProvider, createMemoryRouter } from 'react-router'
@@ -91,5 +92,37 @@ describe('CampusBoard: white-box', () => {
     rerender(<CampusBoard rows={[{ ...row, issue: 'Tap leak!' }]} />)
     act(() => vi.advanceTimersByTime(5000))
     expect(screen.getByRole('region', { name: 'Campus board' })).toHaveTextContent('!')
+  })
+})
+
+describe('LiquidSegments', async () => {
+  const { LiquidSegments } = await import('@/components/ui/liquid-segments')
+  const opts = [{ value: 'a', label: 'Alpha', count: 3 }, { value: 'b', label: 'Beta', disabled: true }, { value: 'c', label: 'Gamma' }]
+
+  test('a radiogroup: click selects, arrows skip disabled options and wrap, Home and End jump', async () => {
+    const user = userEvent.setup()
+    const seen = []
+    render(<LiquidSegments aria-label="Pick" options={opts} onValueChange={(v) => seen.push(v)} />)
+    const [alpha, beta, gamma] = screen.getAllByRole('radio')
+    expect(screen.getByRole('radiogroup', { name: 'Pick' })).toBeInTheDocument()
+    expect(alpha).toHaveAttribute('aria-checked', 'true')
+    expect(alpha).toHaveAttribute('tabindex', '0')
+    expect(beta).toBeDisabled()
+    await user.click(gamma)
+    expect(gamma).toHaveAttribute('aria-checked', 'true')
+    await user.keyboard('{ArrowRight}') // wraps to Alpha
+    expect(alpha).toHaveAttribute('aria-checked', 'true')
+    expect(alpha).toHaveFocus()
+    await user.keyboard('{ArrowRight}') // skips disabled Beta
+    expect(gamma).toHaveAttribute('aria-checked', 'true')
+    await user.keyboard('{Home}{End}{ArrowLeft}{Enter}')
+    expect(seen).toEqual(['c', 'a', 'c', 'a', 'c', 'a', 'a']) // Enter clicks the focused one
+  })
+
+  test('controlled: follows the value prop', () => {
+    const { rerender } = render(<LiquidSegments options={opts} value="c" />)
+    expect(screen.getByRole('radio', { name: 'Gamma' })).toHaveAttribute('aria-checked', 'true')
+    rerender(<LiquidSegments options={opts} value="a" />)
+    expect(screen.getByRole('radio', { name: /Alpha/ })).toHaveAttribute('aria-checked', 'true')
   })
 })
