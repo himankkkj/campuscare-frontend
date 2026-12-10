@@ -39,7 +39,7 @@ describe('App and routes: white-box', () => {
     const pages = []
     const walk = (routes) => routes.forEach((r) => (r.path && r.path !== '*' && pages.push(r), r.children && walk(r.children)))
     walk(router.routes)
-    expect(pages.map((r) => r.path)).toEqual(['/login', '/dashboard', '/', '/my-issues', '/report', '/issues/:id', '/admin', '/admin/people'])
+    expect(pages.map((r) => r.path)).toEqual(['/login', '/dashboard', '/', '/my-issues', '/report', '/issues/:id', '/admin', '/admin/people', '/admin/places'])
     for (const r of pages) {
       // Pages the previous test already opened are loaded: the router keeps them as an element.
       if (r.lazy) expect(typeof (await r.lazy()).Component, r.path).toBe('function')

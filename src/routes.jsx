@@ -44,6 +44,7 @@ export const router = createBrowserRouter([
                 children: [
                   { path: '/admin', lazy: page(() => import('@/features/admin/AdminQueuePage'), (m) => m.AdminQueuePage) },
                   { path: '/admin/people', lazy: page(() => import('@/features/admin/PeoplePage'), (m) => m.PeoplePage) },
+                  { path: '/admin/places', lazy: page(() => import('@/features/admin/PlacesPage'), (m) => m.PlacesPage) },
                 ],
               },
             ],
