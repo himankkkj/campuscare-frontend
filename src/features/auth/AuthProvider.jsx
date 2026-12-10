@@ -45,7 +45,9 @@ export function AuthProvider({ children }) {
             : { hd: 'kletech.ac.in', prompt: 'select_account' },
         },
       }),
-    signOut: () => supabase.auth.signOut(),
+    // 'local' clears this device first, so signing out works even offline; the server is still
+    // asked to revoke the session. The default ('global') keeps you signed in if that call fails.
+    signOut: () => supabase.auth.signOut({ scope: 'local' }),
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

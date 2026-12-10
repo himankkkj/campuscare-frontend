@@ -78,6 +78,7 @@ describe('AuthProvider', () => {
     await user.click(screen.getByRole('button', { name: 'admin' }))
     expect(supabase.auth.signInWithOAuth.mock.lastCall[0].options.queryParams).toEqual({ prompt: 'select_account' })
     await user.click(screen.getByRole('button', { name: 'out' }))
-    await waitFor(() => expect(supabase.auth.signOut).toHaveBeenCalled())
+    // 'local': this device is signed out even if the network call to revoke the session fails.
+    await waitFor(() => expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'local' }))
   })
 })
