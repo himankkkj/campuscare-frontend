@@ -26,9 +26,10 @@ const AVATARS = [
 ]
 const hue = (s) => AVATARS[[...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0) % AVATARS.length]
 
-function AuthorAvatar({ name }) {
+// Also used by the issue page's comments, so a person looks the same everywhere.
+export function AuthorAvatar({ name, className = 'size-10' }) {
   return (
-    <Avatar className="size-10 shrink-0">
+    <Avatar className={cn('shrink-0', className)}>
       <AvatarFallback className={cn('font-semibold text-xs', name ? cn('bg-gradient-to-br text-white', hue(name)) : 'bg-muted text-muted-foreground')}>
         {name ? initials(name) : <UserRoundIcon className="size-4" aria-hidden="true" />}
       </AvatarFallback>

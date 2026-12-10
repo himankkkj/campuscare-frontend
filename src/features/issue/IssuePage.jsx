@@ -5,16 +5,15 @@ import { CheckIcon, FlagIcon, RotateCcwIcon, SendHorizontalIcon } from 'lucide-r
 import { useState } from 'react'
 import { useLocation, useParams } from 'react-router'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { toastManager } from '@/components/ui/toast'
 import { IssuePost } from '@/features/feed/IssuePost'
+import { Comments } from './Comments'
 import { STATUS } from '@/features/feed/status'
 import { PAGE, PageHeader } from '@/features/shell/PageHeader'
 import { api } from '@/lib/api'
-import { initials, timeAgo } from '@/lib/format'
 import { useApi } from '@/lib/use-api'
 import { cn } from '@/lib/utils'
 
@@ -129,33 +128,6 @@ function Timeline({ issue }) {
   )
 }
 
-function Comment({ comment }) {
-  const name = comment.author ?? 'Anonymous reporter'
-  return (
-    <div className="flex gap-3 rounded-xl px-3 pt-2 pb-1 transition-colors hover:bg-accent/50 [&:not(:first-child)]:mt-1.5">
-      <Avatar className="size-9 rounded-lg">
-        <AvatarFallback
-          className={cn('rounded-lg font-medium text-xs', comment.is_admin ? 'bg-brand/20 text-brand-ink' : 'bg-foreground/8 text-muted-foreground')}
-        >
-          {comment.author ? initials(comment.author) : '?'}
-        </AvatarFallback>
-      </Avatar>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-baseline gap-x-2">
-          <span className="font-semibold">{name}</span>
-          {comment.is_admin && <span className="rounded-full border px-1.5 text-muted-foreground text-xs">Admin</span>}
-          {comment.is_reporter && <span className="rounded-full border px-1.5 text-muted-foreground text-xs">Reporter</span>}
-          {comment.mine && <span className="text-muted-foreground text-xs">(you)</span>}
-          <time className="text-muted-foreground text-xs tabular-nums" dateTime={comment.created_at}>
-            {timeAgo(comment.created_at)}
-          </time>
-        </div>
-        <p className="max-w-[75ch] text-pretty leading-6 [overflow-wrap:anywhere] whitespace-pre-line">{comment.body}</p>
-      </div>
-    </div>
-  )
-}
-
 // autoFocus: opened from a post's comment button, so the student can type straight away.
 function Composer({ onSend, autoFocus = false }) {
   const [text, setText] = useState('')
@@ -227,8 +199,9 @@ export function IssuePage() {
     issue.setData((d) => ({ ...d, ...result }))
   }
 
-  async function comment(body) {
-    const created = await api(`/issues/${id}/comments`, { method: 'POST', body: JSON.stringify({ body }) })
+  // parentId: answering a comment (the reply box), otherwise a new top-level comment.
+  async function comment(body, parentId) {
+    const created = await api(`/issues/${id}/comments`, { method: 'POST', body: JSON.stringify(parentId ? { body, parentId } : { body }) })
     issue.setData((d) => ({ ...d, comments: [...d.comments, created] }))
   }
 
@@ -324,17 +297,7 @@ export function IssuePage() {
                 )}
               </div>
 
-              <div role="separator" className="relative mt-6 mb-2 flex items-center px-3">
-                <span className="pe-2 text-muted-foreground text-xs tabular-nums">
-                  {data.comments.length} {data.comments.length === 1 ? 'comment' : 'comments'}
-                </span>
-                <span className="h-px flex-1 bg-border" />
-              </div>
-              {data.comments.length === 0 ? (
-                <p className="px-3 pb-2 text-muted-foreground text-xs">No comments yet. Add an update if you've seen this issue too.</p>
-              ) : (
-                data.comments.map((c) => <Comment key={c.id} comment={c} />)
-              )}
+              <Comments comments={data.comments} onReply={comment} />
             </>
           )}
           </div>
