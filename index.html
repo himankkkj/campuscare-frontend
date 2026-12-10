@@ -5,6 +5,21 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CampusCare</title>
+      <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#141416" media="(prefers-color-scheme: dark)" />
+    <script>
+      // Follow the device's light/dark setting (a saved choice in localStorage wins).
+      (function () {
+        var media = matchMedia('(prefers-color-scheme: dark)')
+        function apply() {
+          var saved = null
+          try { saved = localStorage.getItem('theme') } catch (e) {}
+          document.documentElement.classList.toggle('dark', saved ? saved === 'dark' : media.matches)
+        }
+        apply()
+        media.addEventListener('change', apply)
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

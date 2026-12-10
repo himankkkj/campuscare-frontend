@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { ThemeToggle } from '@/components/theme-toggle'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardDescription, CardHeader, CardPanel, CardTitle } from '@/components/ui/card'
@@ -12,7 +13,10 @@ export function HomePage() {
     <main className="mx-auto flex min-h-dvh w-full max-w-lg flex-col gap-6 px-4 py-10">
       <header className="flex items-center justify-between gap-4">
         <span className="font-semibold">CampusCare</span>
-        <Button variant="ghost" size="sm" onClick={signOut}>Sign out</Button>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <Button variant="ghost" size="sm" onClick={signOut}>Sign out</Button>
+        </div>
       </header>
 
       <Card>

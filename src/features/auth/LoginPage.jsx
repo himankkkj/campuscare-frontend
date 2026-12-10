@@ -1,20 +1,29 @@
+// Page pattern: Form (auth), laid out like devl.dev "Split Sign-up": one card, sign-in on the
+// left, and on the right the story of what CampusCare does, so people know it before signing in.
 import { useState } from 'react'
 import { Navigate, useLocation } from 'react-router'
-import { Megaphone } from 'lucide-react'
+import { Eye } from 'lucide-react'
+import { ThemeToggle } from '@/components/theme-toggle'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { useAuth } from './AuthProvider'
+import { HowItWorks } from './HowItWorks'
 
-// Supabase sends OAuth errors back in the URL (query or hash). The database
-// trigger rejects non-college accounts with "Database error saving new user".
+// Supabase sends OAuth errors back in the URL (query or hash). Turn them into plain
+// recovery steps; keep the raw text only for "Copy error details".
 function readOAuthError() {
   const params = new URLSearchParams(window.location.search + '&' + window.location.hash.slice(1))
-  const description = params.get('error_description')
-  if (!description) return null
-  if (/database error saving new user/i.test(description)) {
-    return 'This account isn\'t allowed. Students must sign in with their @kletech.ac.in account; admins need an invite.'
+  const code = params.get('error')
+  const details = params.get('error_description')
+  if (!code && !details) return null
+  if (/database error saving new user/i.test(details ?? '')) {
+    // Our trigger rejects accounts that are neither @kletech.ac.in nor invited admins.
+    return { message: "That Google account can't use CampusCare. Sign in with your @kletech.ac.in account, or ask an admin for an invite." }
   }
-  return description
+  if (code === 'access_denied') {
+    return { message: 'Sign-in was cancelled before it finished. Sign in again when you are ready.' }
+  }
+  return { message: "Sign-in didn't finish, so you're not signed in yet. Try again, or copy the details for support.", details: details ?? code }
 }
 
 function GoogleIcon() {
@@ -33,6 +42,7 @@ export function LoginPage() {
   const location = useLocation()
   const [error, setError] = useState(readOAuthError)
   const [redirecting, setRedirecting] = useState(false)
+  const [copied, setCopied] = useState(false)
 
   if (session) return <Navigate to={location.state?.from ?? '/'} replace />
 
@@ -41,47 +51,79 @@ export function LoginPage() {
     setRedirecting(true)
     const { error } = await signIn(options)
     if (error) {
-      setError(error.message)
+      setError({ message: "Couldn't reach Google sign-in. Check your connection and sign in again.", details: error.message })
       setRedirecting(false)
     }
   }
 
+  async function copyDetails() {
+    await navigator.clipboard?.writeText(error.details)
+    setCopied(true)
+  }
+
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-8 px-4 py-12">
-      <div className="flex flex-col gap-3">
-        <div className="flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-          <Megaphone className="size-5" aria-hidden="true" />
+    <main className="flex min-h-dvh items-center justify-center p-4 sm:p-8">
+      <section className="grid w-full max-w-[1000px] overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-xs/5 md:grid-cols-[1fr_1.05fr]">
+        {/* Sign in */}
+        <div className="flex flex-col px-5 py-8 sm:px-10 sm:py-10">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <span className="flex size-7 items-center justify-center rounded-lg bg-brand text-brand-foreground">
+                <Eye className="size-4" strokeWidth={2.25} aria-hidden="true" />
+              </span>
+              <span className="font-semibold text-sm tracking-tight">CampusCare</span>
+            </div>
+            <ThemeToggle />
+          </div>
+
+          {/* Our form is one button, so it sits centred in the space the story side sets */}
+          <div className="flex flex-1 flex-col justify-center pt-8 md:pb-8">
+            <h1 className="text-balance font-heading font-semibold text-2xl tracking-tight">Sign in to CampusCare</h1>
+            <p className="mt-1.5 text-pretty text-muted-foreground text-sm">
+              Use your <span className="font-medium text-foreground">@kletech.ac.in</span> Google account to report campus problems
+              and track them until they're fixed.
+            </p>
+
+            {error && (
+              <Alert variant="error" className="mt-7">
+                <AlertDescription className="flex flex-col items-start gap-2">
+                  {error.message}
+                  {error.details && (
+                    <Button variant="outline" size="sm" onClick={copyDetails}>
+                      {copied ? 'Copied' : 'Copy error details'}
+                    </Button>
+                  )}
+                </AlertDescription>
+              </Alert>
+            )}
+            <Button className={error ? 'mt-5 w-full' : 'mt-7 w-full'} size="lg" onClick={() => handleSignIn()} loading={redirecting}>
+              <GoogleIcon />
+              Sign in with Google
+            </Button>
+            <p className="mt-4 text-center text-muted-foreground text-sm">
+              Staff or admin?{' '}
+              <button
+                type="button"
+                onClick={() => handleSignIn({ anyAccount: true })}
+                disabled={redirecting}
+                className="relative cursor-pointer rounded font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-64 pointer-coarse:after:absolute pointer-coarse:after:-inset-y-3 pointer-coarse:after:inset-x-0"
+              >
+                Sign in with another account
+              </button>
+            </p>
+          </div>
         </div>
-        <h1 className="font-semibold text-2xl tracking-tight">Sign in to CampusCare</h1>
-        <p className="text-muted-foreground">
-          Report broken lights, leaks and dirty washrooms on campus, and follow them until they're fixed.
-        </p>
-      </div>
 
-      <div className="flex flex-col gap-3">
-        {error && (
-          <Alert variant="error">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
-        <Button size="xl" variant="outline" onClick={() => handleSignIn()} loading={redirecting}>
-          <GoogleIcon />
-          Continue with Google
-        </Button>
-        <p className="text-center text-muted-foreground text-sm">
-          Use your college account ending in <span className="font-medium text-foreground">@kletech.ac.in</span>
-        </p>
-      </div>
-
-      <Button
-        variant="link"
-        size="sm"
-        className="self-center text-muted-foreground"
-        onClick={() => handleSignIn({ anyAccount: true })}
-        disabled={redirecting}
-      >
-        Admin? Sign in with another account
-      </Button>
+        {/* The story: what CampusCare does */}
+        <aside className="relative isolate flex flex-col overflow-hidden border-t bg-muted/50 px-5 py-6 sm:px-10 md:border-t-0 md:border-l md:py-10">
+          <div
+            aria-hidden
+            className="absolute inset-0 -z-10 bg-[radial-gradient(var(--color-border)_1px,transparent_1px)] [background-size:18px_18px] [mask-image:linear-gradient(to_bottom,black,transparent_75%)]"
+          />
+          <div aria-hidden className="absolute -top-24 -right-24 -z-10 size-80 rounded-full bg-brand/15 blur-3xl dark:bg-brand/10" />
+          <HowItWorks />
+        </aside>
+      </section>
     </main>
   )
 }

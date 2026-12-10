@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
@@ -30,41 +30,51 @@ describe('LoginPage', () => {
     window.history.replaceState(null, '', '/')
   })
 
-  test('shows the Google button and no error by default', () => {
+  test('shows one titled task with the Google button and no error by default', () => {
     renderLogin()
-    expect(screen.getByRole('button', { name: /continue with google/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Sign in to CampusCare' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sign in with Google' })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   test('student sign-in restricts Google to college accounts', async () => {
     renderLogin()
-    await userEvent.click(screen.getByRole('button', { name: /continue with google/i }))
-    expect(signIn).toHaveBeenCalledWith(undefined)
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in with Google' }))
+    await waitFor(() => expect(signIn).toHaveBeenCalledWith(undefined))
   })
 
   test('admin sign-in allows any Google account', async () => {
     renderLogin()
-    await userEvent.click(screen.getByRole('button', { name: /admin\? sign in/i }))
-    expect(signIn).toHaveBeenCalledWith({ anyAccount: true })
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in with another account' }))
+    await waitFor(() => expect(signIn).toHaveBeenCalledWith({ anyAccount: true }))
   })
 
-  test('explains the rejection when a non-college account was refused', () => {
+  test('explains the rejection when a non-college account was refused, with a next step', () => {
     window.history.replaceState(null, '', '/login?error=server_error&error_description=Database+error+saving+new+user')
     renderLogin()
-    expect(screen.getByRole('alert')).toHaveTextContent(/@kletech\.ac\.in/)
+    expect(screen.getByRole('alert')).toHaveTextContent(/Sign in with your @kletech\.ac\.in account/)
+    expect(screen.queryByRole('button', { name: 'Copy error details' })).not.toBeInTheDocument()
   })
 
-  test('shows other sign-in errors as Supabase reported them', () => {
+  test('treats a cancelled Google sign-in as cancelled, not as an error dump', () => {
     window.history.replaceState(null, '', '/login#error=access_denied&error_description=User+cancelled')
     renderLogin()
-    expect(screen.getByRole('alert')).toHaveTextContent('User cancelled')
+    expect(screen.getByRole('alert')).toHaveTextContent('Sign-in was cancelled')
+    expect(screen.getByRole('alert')).not.toHaveTextContent('User cancelled')
   })
 
-  test('shows the error if starting sign-in fails', async () => {
+  test('hides technical errors behind Copy error details', async () => {
+    window.history.replaceState(null, '', '/login?error=server_error&error_description=Unexpected+failure+42')
+    renderLogin()
+    expect(screen.getByRole('alert')).not.toHaveTextContent('Unexpected failure 42')
+    expect(screen.getByRole('button', { name: 'Copy error details' })).toBeInTheDocument()
+  })
+
+  test('shows a recovery step if starting sign-in fails', async () => {
     signIn.mockResolvedValue({ error: { message: 'Provider is not enabled' } })
     renderLogin()
-    await userEvent.click(screen.getByRole('button', { name: /continue with google/i }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Provider is not enabled')
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in with Google' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't reach Google sign-in")
   })
 
   test('sends an already signed-in user to the home page', () => {
