@@ -116,7 +116,7 @@ describe('IssuePage', () => {
 
     test('"Yes, it\'s fixed" confirms and reloads', async () => {
       issue.mine = true
-      api.mockImplementation((path, opts) => (path === '/issues/1/confirm' ? Promise.resolve({ status: 'closed' }) : Promise.resolve(issue)))
+      api.mockImplementation((path) => (path === '/issues/1/confirm' ? Promise.resolve({ status: 'closed' }) : Promise.resolve(issue)))
       const user = userEvent.setup()
       renderIssue()
       await user.click(await screen.findByRole('button', { name: "Yes, it's fixed" }))
