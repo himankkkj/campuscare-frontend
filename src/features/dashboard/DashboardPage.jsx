@@ -1,9 +1,10 @@
 // The public campus dashboard: how fast each department fixes issues, and what is overdue.
 // Totals and medians only (no titles, no names), so anyone can open it without signing in.
 // Forms follow the dataviz skill: a KPI row of tiles, a ranked meter list for departments
-// (one hue, the value as text beside each bar), two lines for the weekly trend, ranked bars
-// for buildings. Text never wears the chart colour.
-import { BuildingIcon, ChartColumnIcon, ClockAlertIcon, RefreshCwIcon } from 'lucide-react'
+// (one hue, the value as text beside each bar), a metric card with two lines for the weekly trend,
+// stacked monthly bars with a share table, and a one-hue calendar of daily fixes.
+// Text never wears the chart colour.
+import { ChartColumnIcon, ClockAlertIcon, RefreshCwIcon } from 'lucide-react'
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -11,6 +12,8 @@ import { PAGE, PageHeader, PageTitle } from '@/features/shell/PageHeader'
 import { hoursLabel } from '@/lib/format'
 import { useApi } from '@/lib/use-api'
 import { cn } from '@/lib/utils'
+import { BreakdownChart } from './BreakdownChart'
+import { FixHeatmap } from './FixHeatmap'
 import { TrendChart } from './TrendChart'
 
 const card = 'min-w-0 rounded-2xl border bg-card p-4 shadow-xs/5 md:p-5'
@@ -80,7 +83,6 @@ export function DashboardPage() {
     (a, b) => (b.median_fix_hours ?? -1) - (a.median_fix_hours ?? -1) || b.open - a.open || a.name.localeCompare(b.name),
   )
   const slowest = Math.max(1, ...departments.map((d) => d.median_fix_hours ?? 0))
-  const busiest = Math.max(1, ...(data?.buildings ?? []).map((b) => b.open))
   const t = data?.totals
 
   return (
@@ -136,35 +138,18 @@ export function DashboardPage() {
                 </ul>
               </Section>
 
-              <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-                <Section id="dash-trend" title="Reported vs fixed" note="Each week, Monday to Sunday. More fixed than reported means the backlog is shrinking.">
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
+                <Section id="dash-trend" title="Reported vs fixed" note="Each week, Monday to Sunday. When fixes outpace reports, the backlog goes down.">
                   <TrendChart weeks={data.weeks} />
                 </Section>
-
-                <Section id="dash-buildings" title="Where the open issues are" note="Buildings with the most open issues.">
-                  {data.buildings.length === 0 ? (
-                    <p className="text-muted-foreground text-xs">No open issues anywhere. Nice.</p>
-                  ) : (
-                    <ul aria-label="Buildings" className="flex flex-col gap-3">
-                      {data.buildings.map((b) => (
-                        <li key={b.id} className="grid gap-1">
-                          <span className="flex items-center gap-1.5 text-sm">
-                            <BuildingIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                            <span className="truncate">{b.name}</span>
-                          </span>
-                          <span className="flex items-center gap-2">
-                            {/* The bar's own track, so its length is a true share of the busiest building. */}
-                            <span aria-hidden="true" className="h-2.5 flex-1">
-                              <span className="block h-full rounded-e-[4px] bg-chart-1" style={{ width: `${Math.max(3, (b.open / busiest) * 100)}%` }} />
-                            </span>
-                            <span className="w-6 shrink-0 text-right text-sm tabular-nums">{b.open}</span>
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                <Section id="dash-breakdown" title="What's being reported" note="Each month, split by category, building or department.">
+                  <BreakdownChart months={data.months} />
                 </Section>
               </div>
+
+              <Section id="dash-days" title="Fixes, day by day" note="The last year. Streaks count working days, Monday to Saturday.">
+                <FixHeatmap days={data.days} />
+              </Section>
             </>
           )}
         </div>
