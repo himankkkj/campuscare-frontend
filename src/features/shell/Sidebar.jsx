@@ -145,15 +145,18 @@ export function Sidebar({ collapsed = false, onClose }) {
 
         <div className="px-2 pb-2">
           <Tip collapsed={collapsed} label="Report an issue">
-            <Button
-              render={<Link to="/report" onClick={onClose} />}
+            <Link
+              to="/report"
+              onClick={onClose}
               aria-label={collapsed ? 'Report an issue' : undefined}
-              size={collapsed ? 'icon-sm' : 'sm'}
-              className={collapsed ? 'ms-1' : 'w-full'}
+              className={cn(
+                'flex h-9 shrink-0 cursor-pointer items-center gap-2.5 rounded-full border bg-background font-medium text-foreground shadow-xs/5 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring dark:bg-input/32 dark:hover:bg-accent',
+                collapsed ? 'ms-0.5 size-9 justify-center' : 'w-full px-3',
+              )}
             >
-              <PlusIcon aria-hidden="true" />
+              <PlusIcon className="size-4 shrink-0" aria-hidden="true" />
               {!collapsed && 'Report an issue'}
-            </Button>
+            </Link>
           </Tip>
         </div>
 
