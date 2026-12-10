@@ -258,3 +258,13 @@
   background-image: radial-gradient(currentColor 1px, transparent 1px);
   background-size: 16px 16px;
 }
+
+/* Hide scrollbars everywhere (areas still scroll with wheel, touchpad, keys and touch). */
+@layer base {
+  * {
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
+}

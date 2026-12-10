@@ -18,3 +18,12 @@ window.IntersectionObserver ??= class {
   unobserve() {}
   disconnect() {}
 }
+window.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
+// Finish animations instantly in tests (exits would otherwise never complete in jsdom).
+import { MotionGlobalConfig } from 'motion/react'
+MotionGlobalConfig.skipAnimations = true

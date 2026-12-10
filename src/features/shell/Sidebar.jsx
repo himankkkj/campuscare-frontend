@@ -103,7 +103,7 @@ export function Sidebar({ onClose }) {
         </Button>
       </div>
 
-      <nav aria-label="Campus" className="min-h-0 flex-1 overflow-y-auto px-2 pb-3 [scrollbar-width:thin]">
+      <nav aria-label="Campus" className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
         <LayoutGroup id="sidebar">
           <div className="mt-2 flex flex-col gap-0.5">
             {NAV.map(({ to, label, icon: Icon }) => (

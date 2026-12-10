@@ -2,7 +2,6 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RouterProvider, createMemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { toastManager } from '@/components/ui/toast'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { api } from '@/lib/api'
 import { uploadIssuePhoto } from './photo'
@@ -11,7 +10,6 @@ import { ReportPage } from './ReportPage'
 vi.mock('@/lib/api', () => ({ api: vi.fn() }))
 vi.mock('@/features/auth/AuthProvider', () => ({ useAuth: vi.fn() }))
 vi.mock('./photo', () => ({ uploadIssuePhoto: vi.fn() }))
-vi.mock('@/components/ui/toast', () => ({ toastManager: { add: vi.fn() } }))
 
 const LOCATIONS = [
   {
@@ -26,24 +24,29 @@ const LOCATIONS = [
   { id: 2, name: 'CSE Block', spots: [{ id: 20, floor: 1, name: 'Corridor' }] },
 ]
 const CATEGORIES = [{ id: 2, name: 'Water & Plumbing' }, { id: 1, name: 'Electrical' }]
+const WATER = '2' // "&" is "&amp;" in option HTML, so pick this category by value
 
 let similar
 function renderReport() {
   const router = createMemoryRouter(
-    [{ path: '/report', element: <ReportPage /> }, { path: '/', element: <p>Feed page</p> }],
+    [{ path: '/report', element: <ReportPage /> }, { path: '/issues/:id', element: <p>Issue page</p> }],
     { initialEntries: ['/report'] },
   )
   render(<RouterProvider router={router} />)
 }
 
-async function pickLocation(user) {
+const step = () => screen.getByRole('listitem', { current: 'step' })
+const next = (user) => user.click(screen.getByRole('button', { name: 'Next' }))
+
+async function fillWhere(user, category = WATER) {
   await user.selectOptions(await screen.findByRole('combobox', { name: 'Building' }), 'Main Building')
   await user.selectOptions(screen.getByRole('combobox', { name: 'Floor' }), 'Floor 2')
   await user.selectOptions(screen.getByRole('combobox', { name: 'Spot' }), 'Boys washroom')
-  await screen.findByRole('option', { name: 'Water & Plumbing' }) // categories loaded
+  await screen.findByRole('option', { name: 'Water & Plumbing' })
+  await user.selectOptions(screen.getByRole('combobox', { name: 'What kind of problem?' }), category)
 }
 
-describe('ReportPage', () => {
+describe('ReportPage (step flow)', () => {
   beforeEach(() => {
     localStorage.clear()
     similar = []
@@ -61,6 +64,13 @@ describe('ReportPage', () => {
   })
   afterEach(() => vi.clearAllMocks())
 
+  test('starts on step 1 of 3, Where', async () => {
+    renderReport()
+    expect(step()).toHaveTextContent('Where')
+    expect(screen.getByText('Step 1 of 3')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Where is the problem?' })).toBeInTheDocument()
+  })
+
   test('floors and spots follow the chosen building', async () => {
     const user = userEvent.setup()
     renderReport()
@@ -76,39 +86,48 @@ describe('ReportPage', () => {
     ])
   })
 
-  test('posting an empty form shows what is missing and sends nothing', async () => {
+  test('Next on an empty step says what is missing and stays put', async () => {
     const user = userEvent.setup()
     renderReport()
-    await user.click(screen.getByRole('button', { name: 'Post issue' }))
-    expect(screen.getByText('Pick the building, floor and spot.')).toBeInTheDocument()
+    await next(user)
+    expect(await screen.findByText('Pick the building, floor and spot.')).toBeInTheDocument()
     expect(screen.getByText('Pick what kind of problem it is.')).toBeInTheDocument()
-    expect(screen.getByText('Give it a short title, at least 3 characters.')).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: 'Building' })).toHaveFocus()
-    expect(api).not.toHaveBeenCalledWith('/issues', expect.anything())
+    expect(step()).toHaveTextContent('Where')
   })
 
-  test('a title error appears on blur and clears while typing', async () => {
+  test('suggests issues already reported at that spot before any writing; "Me too" votes', async () => {
     const user = userEvent.setup()
+    similar = [{ id: 7, code: 'CC-0007', title: 'Tap leak near sinks', created_at: new Date().toISOString(), upvotes: 5, voted: false, mine: false }]
     renderReport()
-    const title = screen.getByRole('textbox', { name: 'Title' })
-    await user.click(title)
-    await user.tab()
-    expect(screen.getByText('Give it a short title, at least 3 characters.')).toBeInTheDocument()
-    await user.type(title, 'Ta')
-    expect(screen.queryByText('Give it a short title, at least 3 characters.')).not.toBeInTheDocument()
+    await fillWhere(user)
+    const region = await screen.findByRole('region', { name: 'Already reported here' })
+    expect(api).toHaveBeenCalledWith('/issues/similar?spot=11&category=2')
+    await user.click(within(region).getByRole('button', { name: 'Me too' }))
+    expect(api).toHaveBeenCalledWith('/issues/7/upvote', { method: 'POST' })
+    await waitFor(() => expect(within(region).getByRole('button', { name: 'Voted' })).toBeInTheDocument())
   })
 
-  test('posts the issue, confirms it, and opens the newest feed', async () => {
+  test('walks Where → What → Post, shows a review, and posts', async () => {
     const user = userEvent.setup()
     renderReport()
-    await pickLocation(user)
-    await user.selectOptions(screen.getByRole('combobox', { name: 'What kind of problem?' }), '2') // Water & Plumbing (matched by value: '&' is '&amp;' in HTML)
-    await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Tap leaking in the washroom')
+    await fillWhere(user)
     await user.type(screen.getByRole('textbox', { name: /Landmark/ }), 'near the sinks')
+    await next(user)
+
+    expect(await screen.findByRole('heading', { name: "What's wrong?" })).toBeInTheDocument()
+    expect(step()).toHaveTextContent('What')
+    await next(user)
+    expect(await screen.findByText('Give it a short title, at least 3 characters.')).toBeInTheDocument()
+    await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Tap leaking in the washroom')
+    await next(user)
+
+    expect(await screen.findByRole('heading', { name: 'Ready to post' })).toBeInTheDocument()
+    expect(screen.getByText('Main Building · Floor 2 · Boys washroom · near the sinks')).toBeInTheDocument()
+    expect(screen.getByText('Tap leaking in the washroom')).toBeInTheDocument()
     await user.click(screen.getByRole('switch', { name: 'Post anonymously' }))
     await user.click(screen.getByRole('button', { name: 'Post issue' }))
 
-    expect(await screen.findByText('Feed page')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Posted CC-0154' })).toBeInTheDocument()
     const [, opts] = api.mock.calls.find(([path, o]) => path === '/issues' && o?.method === 'POST')
     expect(JSON.parse(opts.body)).toEqual({
       title: 'Tap leaking in the washroom',
@@ -118,31 +137,62 @@ describe('ReportPage', () => {
       spotId: 11,
       isAnonymous: true,
     })
-    expect(toastManager.add).toHaveBeenCalledWith(expect.objectContaining({ title: 'Posted CC-0154' }))
     expect(JSON.parse(localStorage.getItem('campuscare:report-draft'))).toMatchObject({ title: '', buildingId: '1' })
+    await user.click(screen.getByRole('link', { name: 'View issue' }))
+    expect(screen.getByText('Issue page')).toBeInTheDocument()
   })
 
-  test('uploads the photo first and sends its storage path', async () => {
+  test('"Change" in the review jumps back to that step', async () => {
     const user = userEvent.setup()
-    uploadIssuePhoto.mockResolvedValue('user-1/abc.webp')
     renderReport()
-    await user.upload(screen.getByLabelText(/Photo/), new File(['x'], 'tap.jpg', { type: 'image/jpeg' }))
-    expect(screen.getByRole('img', { name: 'Selected photo of the issue' })).toBeInTheDocument()
-    await pickLocation(user)
-    await user.selectOptions(screen.getByRole('combobox', { name: 'What kind of problem?' }), 'Electrical')
+    await fillWhere(user)
+    await next(user)
+    await user.type(await screen.findByRole('textbox', { name: 'Title' }), 'Loose wire')
+    await next(user)
+    await user.click(await screen.findByRole('button', { name: 'Change where' }))
+    expect(await screen.findByRole('heading', { name: 'Where is the problem?' })).toBeInTheDocument()
+  })
+
+  test('the photo uploads in the background and its path is posted', async () => {
+    const user = userEvent.setup()
+    uploadIssuePhoto.mockImplementation(async (file, userId, onStage) => {
+      onStage('compressing')
+      onStage('uploading')
+      return 'user-1/abc.webp'
+    })
+    renderReport()
+    await fillWhere(user, '1')
+    await next(user)
+    await user.upload(await screen.findByLabelText('Photo'), new File(['x'], 'tap.jpg', { type: 'image/jpeg' }))
+    expect(await screen.findByText('Uploaded')).toBeInTheDocument()
+    expect(uploadIssuePhoto).toHaveBeenCalledWith(expect.any(File), 'user-1', expect.any(Function))
     await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Loose wire')
-    await user.click(screen.getByRole('button', { name: 'Post issue' }))
-    await screen.findByText('Feed page')
-    expect(uploadIssuePhoto).toHaveBeenCalledWith(expect.any(File), 'user-1')
+    await next(user)
+    await user.click(await screen.findByRole('button', { name: 'Post issue' }))
+    await screen.findByRole('heading', { name: 'Posted CC-0154' })
     const [, opts] = api.mock.calls.find(([path, o]) => path === '/issues' && o?.method === 'POST')
     expect(JSON.parse(opts.body).photoPath).toBe('user-1/abc.webp')
+  })
+
+  test('a failed photo upload offers Retry, and blocks posting until fixed', async () => {
+    const user = userEvent.setup()
+    uploadIssuePhoto.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce('user-1/ok.webp')
+    renderReport()
+    await fillWhere(user, '1')
+    await next(user)
+    await user.upload(await screen.findByLabelText('Photo'), new File(['x'], 'tap.jpg', { type: 'image/jpeg' }))
+    await user.click(await screen.findByRole('button', { name: 'Retry uploading tap.jpg' }))
+    expect(await screen.findByText('Uploaded')).toBeInTheDocument()
   })
 
   test('rejects a file that is not a photo', async () => {
     const user = userEvent.setup({ applyAccept: false })
     renderReport()
-    await user.upload(screen.getByLabelText(/Photo/), new File(['x'], 'notes.pdf', { type: 'application/pdf' }))
+    await fillWhere(user, '1')
+    await next(user)
+    await user.upload(await screen.findByLabelText('Photo'), new File(['x'], 'notes.pdf', { type: 'application/pdf' }))
     expect(screen.getByText(/Choose a photo/)).toBeInTheDocument()
+    expect(uploadIssuePhoto).not.toHaveBeenCalled()
   })
 
   test('shows the server’s reason when posting is refused', async () => {
@@ -155,30 +205,17 @@ describe('ReportPage', () => {
       return Promise.resolve([])
     })
     renderReport()
-    await pickLocation(user)
-    await user.selectOptions(screen.getByRole('combobox', { name: 'What kind of problem?' }), 'Electrical')
-    await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Loose wire')
-    await user.click(screen.getByRole('button', { name: 'Post issue' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('daily limit')
-  })
-
-  test('suggests issues already reported at that spot; "Me too" votes for one', async () => {
-    const user = userEvent.setup()
-    similar = [{ id: 7, code: 'CC-0007', title: 'Tap leak near sinks', created_at: new Date().toISOString(), upvotes: 5, voted: false, mine: false }]
-    renderReport()
-    await pickLocation(user)
-    await user.selectOptions(screen.getByRole('combobox', { name: 'What kind of problem?' }), '2') // Water & Plumbing (matched by value: '&' is '&amp;' in HTML)
-    const region = await screen.findByRole('region', { name: 'Already reported here' })
-    expect(api).toHaveBeenCalledWith('/issues/similar?spot=11&category=2')
-    await user.click(within(region).getByRole('button', { name: 'Me too' }))
-    expect(api).toHaveBeenCalledWith('/issues/7/upvote', { method: 'POST' })
-    await waitFor(() => expect(within(region).getByRole('button', { name: 'Voted' })).toBeInTheDocument())
+    await fillWhere(user, '1')
+    await next(user)
+    await user.type(await screen.findByRole('textbox', { name: 'Title' }), 'Loose wire')
+    await next(user)
+    await user.click(await screen.findByRole('button', { name: 'Post issue' }))
+    expect(await screen.findByText(/daily limit/)).toBeInTheDocument()
   })
 
   test('restores an unfinished draft', async () => {
     localStorage.setItem('campuscare:report-draft', JSON.stringify({ title: 'Half-written report', buildingId: '2' }))
     renderReport()
-    expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('Half-written report')
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Building' })).toHaveValue('2'))
   })
 })

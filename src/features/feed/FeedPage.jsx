@@ -122,7 +122,7 @@ export function FeedPage({ mine = false }) {
         <SortTabs sort={sort} onSort={setSort} />
       </PageHeader>
 
-      <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
+      <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="flex min-h-full flex-col px-1 pt-6 pb-4 md:px-2">
           <div className="mb-4 px-3">
             <span className={tile}>{icon}</span>

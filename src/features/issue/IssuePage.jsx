@@ -204,7 +204,7 @@ export function IssuePage() {
         )}
       </PageHeader>
 
-      <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
+      <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="flex flex-col px-1 pt-4 pb-4 md:px-2">
           {issue.loading && (
             <div aria-busy="true" aria-label="Loading issue" className="flex gap-3 px-3">

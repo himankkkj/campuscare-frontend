@@ -1,26 +1,31 @@
-// Report an issue. Page pattern: Form (page): ~640px column, labels above fields,
-// sticky Cancel / Post. Validation shows on blur and clears on edit; the draft is kept
-// in this browser so a refresh or accidental back never loses what was typed.
-import { ArrowBigUpIcon, CheckIcon, ImagePlusIcon, XIcon } from 'lucide-react'
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+// Report an issue as a three-step flow, after devl.dev "Step Flow" (MIT):
+//   1 Where  (location + category; "already reported here" appears before any writing)
+//   2 What   (title, details, photo; the photo uploads in the background)
+//   3 Post   (review, anonymity, post)  ->  success card
+// Validation shows on blur or Continue and clears on edit; the draft is kept in this browser.
+import { ArrowBigUpIcon, ArrowLeftIcon, ArrowRightIcon, CheckIcon, PlusIcon } from 'lucide-react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
+import { StepIndicator } from '@/components/step-indicator'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import { toastManager } from '@/components/ui/toast'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { PageHeader } from '@/features/shell/PageHeader'
 import { api } from '@/lib/api'
 import { floorLabel, timeAgo } from '@/lib/format'
 import { MAX_PHOTO_INPUT } from '@/lib/image'
 import { useApi } from '@/lib/use-api'
-import { cn } from '@/lib/utils'
 import { uploadIssuePhoto } from './photo'
+import { PhotoTray } from './PhotoTray'
 
+const STEPS = ['Where', 'What', 'Post']
 const DRAFT_KEY = 'campuscare:report-draft'
 const EMPTY = { buildingId: '', floor: '', spotId: '', categoryId: '', title: '', description: '', landmark: '', isAnonymous: false }
+const STEP_FIELDS = [['location', 'categoryId'], ['title'], []]
 
 function loadDraft() {
   try {
@@ -30,8 +35,25 @@ function loadDraft() {
   }
 }
 
+function saveDraft(value) {
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(value))
+  } catch {
+    // storage blocked: the form still works, it just isn't remembered
+  }
+}
+
 const selectClass =
   'h-9 w-full cursor-pointer rounded-lg border border-input bg-background px-2.5 text-base shadow-xs/5 outline-none ring-ring/24 transition-shadow focus-visible:border-ring focus-visible:ring-[3px] aria-invalid:border-destructive/60 disabled:cursor-not-allowed disabled:opacity-64 sm:h-8 sm:text-sm dark:bg-input/32'
+
+function Heading({ children, sub }) {
+  return (
+    <div className="grid gap-1">
+      <h2 className="font-heading font-semibold text-base">{children}</h2>
+      <p className="text-muted-foreground text-sm">{sub}</p>
+    </div>
+  )
+}
 
 function Label({ htmlFor, children, optional }) {
   return (
@@ -42,63 +64,23 @@ function Label({ htmlFor, children, optional }) {
   )
 }
 
-function FieldError({ id, children }) {
-  return children ? (
-    <p id={id} className="text-destructive-foreground text-xs">
-      {children}
-    </p>
-  ) : null
-}
-
-function PhotoField({ photo, onChange, error, onError }) {
-  const input = useRef(null)
-  const preview = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo])
-  useEffect(() => () => preview && URL.revokeObjectURL(preview), [preview])
-
-  function pick(e) {
-    const file = e.target.files?.[0]
-    e.target.value = ''
-    if (!file) return
-    if (!file.type.startsWith('image/')) return onError('Choose a photo (JPG, PNG or HEIC from your camera).')
-    if (file.size > MAX_PHOTO_INPUT) return onError('That photo is over 15 MB. Choose a smaller one.')
-    onError(null)
-    onChange(file)
-  }
-
+function ErrorText({ id, children }) {
   return (
-    <div className="flex flex-col gap-2">
-      <Label htmlFor="report-photo" optional>
-        Photo
-      </Label>
-      <input ref={input} id="report-photo" type="file" accept="image/*" className="sr-only" onChange={pick} />
-      {preview ? (
-        <div className="relative w-full max-w-sm overflow-hidden rounded-xl border bg-card p-1 shadow-xs/5">
-          <img src={preview} alt="Selected photo of the issue" className="aspect-video w-full rounded-lg object-cover" />
-          <Button
-            aria-label="Remove photo"
-            size="icon-sm"
-            variant="outline"
-            className="absolute top-3 right-3"
-            onClick={() => onChange(null)}
-          >
-            <XIcon />
-          </Button>
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => input.current?.click()}
-          className="flex w-full max-w-sm cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed bg-card px-4 py-6 text-center outline-none transition-colors hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring"
+    <AnimatePresence initial={false}>
+      {children && (
+        <motion.p
+          id={id}
+          role="alert"
+          initial={{ height: 0, opacity: 0 }}
+          animate={{ height: 'auto', opacity: 1 }}
+          exit={{ height: 0, opacity: 0 }}
+          transition={{ type: 'spring', stiffness: 500, damping: 40 }}
+          className="overflow-hidden text-destructive-foreground text-xs"
         >
-          <span className="flex size-10 items-center justify-center rounded-xl border bg-background text-muted-foreground shadow-xs/5">
-            <ImagePlusIcon className="size-5" aria-hidden="true" />
-          </span>
-          <span className="font-medium text-sm">Add a photo</span>
-          <span className="text-muted-foreground text-xs">Take one or choose from your gallery. It helps get it fixed faster.</span>
-        </button>
+          <span className="block pt-1.5">{children}</span>
+        </motion.p>
       )}
-      <FieldError>{error}</FieldError>
-    </div>
+    </AnimatePresence>
   )
 }
 
@@ -113,14 +95,16 @@ function SimilarIssues({ spotId, categoryId }) {
   }
 
   return (
-    <div role="region" aria-label="Already reported here" className="rounded-xl border bg-card p-3 shadow-xs/5">
+    <div role="region" aria-label="Already reported here" className="rounded-xl border bg-background p-3 dark:bg-input/32">
       <p className="font-medium text-sm">Already reported here</p>
       <p className="mt-0.5 text-muted-foreground text-xs">If it's the same problem, add your vote instead of posting again.</p>
       <ul className="mt-3 flex flex-col gap-2">
         {issues.map((i) => (
           <li key={i.id} className="flex items-center gap-3">
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-medium text-sm">{i.title}</span>
+              <Link to={`/issues/${i.id}`} className="block truncate font-medium text-sm hover:underline">
+                {i.title}
+              </Link>
               <span className="block text-muted-foreground text-xs tabular-nums">
                 {i.code} · ▲ {i.upvotes} · {timeAgo(i.created_at)}
               </span>
@@ -140,64 +124,143 @@ function SimilarIssues({ spotId, categoryId }) {
   )
 }
 
+function Summary({ rows, onEdit }) {
+  return (
+    <dl className="divide-y rounded-xl border">
+      {rows.map(({ label, value, step }) => (
+        <div key={label} className="flex items-start gap-3 px-3 py-2.5">
+          <dt className="w-20 shrink-0 text-muted-foreground text-sm">{label}</dt>
+          <dd className="min-w-0 flex-1 text-pretty text-sm [overflow-wrap:anywhere]">{value}</dd>
+          <button
+            type="button"
+            onClick={() => onEdit(step)}
+            aria-label={`Change ${label.toLowerCase()}`}
+            className="relative shrink-0 cursor-pointer rounded font-medium text-sm underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:after:absolute pointer-coarse:after:-inset-3"
+          >
+            Change
+          </button>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+function Success({ created, onAnother }) {
+  return (
+    <div className="grid justify-items-center gap-4 p-6 text-center">
+      <motion.span
+        initial={{ scale: 0.6, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ type: 'spring', stiffness: 380, damping: 24 }}
+        className="flex size-14 items-center justify-center rounded-full bg-success text-white"
+      >
+        <CheckIcon className="size-7" strokeWidth={3} aria-hidden="true" />
+      </motion.span>
+      <div className="grid gap-1">
+        <h2 className="font-heading font-semibold text-base">Posted {created.code}</h2>
+        <p className="text-pretty text-muted-foreground text-sm">It's on the campus board now. Follow its progress in My issues.</p>
+      </div>
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button render={<Link to={`/issues/${created.id}`} />}>View issue</Button>
+        <Button variant="outline" onClick={onAnother}>
+          <PlusIcon aria-hidden="true" />
+          Report another
+        </Button>
+      </div>
+    </div>
+  )
+}
+
 export function ReportPage() {
   const { profile } = useAuth()
-  const navigate = useNavigate()
+  const reduce = useReducedMotion()
   const uid = useId()
+  const [step, setStep] = useState(0)
+  const [direction, setDirection] = useState(1)
   const [form, setForm] = useState(loadDraft)
-  const [photo, setPhoto] = useState(null)
-  const [photoError, setPhotoError] = useState(null)
   const [touched, setTouched] = useState({})
-  const [submitted, setSubmitted] = useState(false)
-  const [busy, setBusy] = useState(null) // null | "Uploading photo…" | "Posting…"
+  const [photo, setPhoto] = useState(null) // { file, status, path }
+  const [photoError, setPhotoError] = useState(null)
+  const [posting, setPosting] = useState(false)
   const [formError, setFormError] = useState(null)
+  const [created, setCreated] = useState(null)
+  const upload = useRef(null) // { file, promise } for the photo currently uploading
 
   const buildings = useApi('/lookups/locations').data ?? []
   const categories = useApi('/lookups/categories').data ?? []
 
-  // Keep the draft in this browser (photo excluded: files can't be stored there).
-  useEffect(() => {
-    try {
-      localStorage.setItem(DRAFT_KEY, JSON.stringify(form))
-    } catch {
-      // storage blocked: the form still works, it just isn't remembered
-    }
-  }, [form])
+  useEffect(() => saveDraft(form), [form])
 
   const building = buildings.find((b) => String(b.id) === form.buildingId)
   const floors = building ? [...new Set(building.spots.map((s) => s.floor))].sort((a, b) => a - b) : []
   const spots = building ? building.spots.filter((s) => String(s.floor) === form.floor) : []
+  const spot = spots.find((s) => String(s.id) === form.spotId)
+  const category = categories.find((c) => String(c.id) === form.categoryId)
 
   const errors = {
     location: !form.spotId ? 'Pick the building, floor and spot.' : null,
     categoryId: !form.categoryId ? 'Pick what kind of problem it is.' : null,
     title: form.title.trim().length < 3 ? 'Give it a short title, at least 3 characters.' : null,
   }
-  const show = (field) => (touched[field] || submitted ? errors[field] : null)
-
+  const show = (field) => (touched[field] ? errors[field] : null)
   const set = (field, value) => {
     setForm((f) => ({ ...f, [field]: value }))
     setTouched((t) => ({ ...t, [field]: false })) // editing clears the error until the next blur
   }
   const blur = (field) => () => setTouched((t) => ({ ...t, [field]: true }))
 
+  // --- photo: uploads in the background as soon as it's picked -----------------------
+  function startUpload(file) {
+    setPhoto({ file, status: 'compressing' })
+    const promise = uploadIssuePhoto(file, profile.id, (stage) =>
+      setPhoto((p) => (p?.file === file ? { ...p, status: stage } : p)),
+    )
+    upload.current = { file, promise }
+    promise.then(
+      (path) => setPhoto((p) => (p?.file === file ? { ...p, status: 'done', path } : p)),
+      () => setPhoto((p) => (p?.file === file ? { ...p, status: 'error' } : p)),
+    )
+  }
+  function pickPhoto(file) {
+    if (!file.type.startsWith('image/')) return setPhotoError('Choose a photo (JPG, PNG or HEIC from your camera).')
+    if (file.size > MAX_PHOTO_INPUT) return setPhotoError('That photo is over 15 MB. Choose a smaller one.')
+    setPhotoError(null)
+    startUpload(file)
+  }
+  function removePhoto() {
+    upload.current = null
+    setPhoto(null)
+  }
+
+  // --- steps -------------------------------------------------------------------------
+  const go = (to) => {
+    setDirection(to > step ? 1 : -1)
+    setStep(to)
+    setFormError(null)
+  }
+
   async function submit(e) {
     e.preventDefault()
-    setSubmitted(true)
-    setFormError(null)
-    const firstInvalid = ['location', 'categoryId', 'title'].find((f) => errors[f])
-    if (firstInvalid) {
-      document.getElementById(`${uid}-${firstInvalid}`)?.focus()
+    const missing = STEP_FIELDS[step].filter((f) => errors[f])
+    if (missing.length) {
+      setTouched((t) => ({ ...t, ...Object.fromEntries(missing.map((f) => [f, true])) }))
+      document.getElementById(`${uid}-${missing[0]}`)?.focus()
       return
     }
+    if (step < STEPS.length - 1) return go(step + 1)
+    await post()
+  }
+
+  async function post() {
+    setPosting(true)
+    setFormError(null)
     try {
       let photoPath
       if (photo) {
-        setBusy('Uploading photo…')
-        photoPath = await uploadIssuePhoto(photo, profile.id)
+        photoPath = photo.path ?? (await upload.current?.promise.catch(() => null))
+        if (!photoPath) throw new Error('The photo did not upload. Retry it in step 2, or remove it to post without a photo.')
       }
-      setBusy('Posting…')
-      const created = await api('/issues', {
+      const result = await api('/issues', {
         method: 'POST',
         body: JSON.stringify({
           title: form.title,
@@ -209,196 +272,307 @@ export function ReportPage() {
           photoPath,
         }),
       })
-      try {
-        localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...EMPTY, buildingId: form.buildingId })) // keep the building as next default
-      } catch {
-        // ignore
-      }
-      toastManager.add({ type: 'success', title: `Posted ${created.code}`, description: "It's on the campus board now." })
-      navigate('/?sort=new')
+      saveDraft({ ...EMPTY, buildingId: form.buildingId }) // keep the building as next default
+      setDirection(1)
+      setCreated(result)
     } catch (err) {
       setFormError(err.message)
     } finally {
-      setBusy(null)
+      setPosting(false)
     }
   }
 
+  function reportAnother() {
+    setForm({ ...EMPTY, buildingId: form.buildingId })
+    setTouched({})
+    removePhoto()
+    setCreated(null)
+    setDirection(-1)
+    setStep(0)
+  }
+
+  // Card grows or shrinks to fit the step (from Step Flow).
+  const contentRef = useRef(null)
+  const [height, setHeight] = useState('auto')
+  useLayoutEffect(() => {
+    const el = contentRef.current
+    if (!el) return
+    const observer = new ResizeObserver(() => setHeight(el.offsetHeight))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  // Move focus to the first field of a new step (keyboard and screen-reader users).
+  const stepKey = created ? 'done' : `step-${step}`
+  const shownKey = useRef(stepKey)
+  useEffect(() => {
+    if (shownKey.current === stepKey) return
+    const t = window.setTimeout(() => {
+      shownKey.current = stepKey
+      contentRef.current?.querySelector(`[data-step="${stepKey}"]`)?.querySelector('select, input, textarea, button, a')?.focus({ preventScroll: true })
+    }, 60)
+    return () => clearTimeout(t)
+  }, [stepKey])
+
+  const slide = {
+    enter: (d) => ({ x: reduce ? 0 : d * 48, opacity: 0, filter: reduce ? 'none' : 'blur(4px)' }),
+    center: { x: 0, opacity: 1, filter: 'blur(0px)' },
+    exit: (d) => ({ x: reduce ? 0 : d * -48, opacity: 0, filter: reduce ? 'none' : 'blur(4px)' }),
+  }
+
+  const where = building && spot ? [building.name, floorLabel(spot.floor), spot.name, form.landmark.trim()].filter(Boolean).join(' · ') : ''
+
   return (
     <section aria-label="Report an issue" className="flex min-h-0 flex-1 flex-col">
-      <PageHeader title="Report an issue" topic="Takes about a minute. Everyone on campus will see it." />
+      <PageHeader title="Report an issue" topic="Three quick steps. Everyone on campus will see it." />
 
-      <form noValidate onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
-        <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
-          <div className="mx-auto flex w-full max-w-[640px] flex-col gap-6 px-4 py-6 md:px-6">
-            <p className="text-muted-foreground text-xs">All fields are required unless marked optional.</p>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="flex justify-center px-4 py-6 md:py-10">
+          <div className="w-full max-w-xl overflow-hidden rounded-2xl border bg-card shadow-xs/5">
+            <div className="border-b px-6 pt-5 pb-4">
+              <StepIndicator steps={STEPS} current={created ? STEPS.length : step} />
+            </div>
 
-            <PhotoField photo={photo} onChange={setPhoto} error={photoError} onError={setPhotoError} />
+            <motion.div
+              animate={{ height }}
+              initial={false}
+              transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 300, damping: 32 }}
+              className="relative overflow-hidden"
+            >
+              <div ref={contentRef}>
+                <AnimatePresence custom={direction} initial={false} mode="popLayout">
+                  <motion.div
+                    key={stepKey}
+                    data-step={stepKey}
+                    custom={direction}
+                    variants={slide}
+                    initial="enter"
+                    animate="center"
+                    exit="exit"
+                    transition={{ type: 'spring', stiffness: 380, damping: 34 }}
+                  >
+                    {created ? (
+                      <Success created={created} onAnother={reportAnother} />
+                    ) : (
+                      <form noValidate onSubmit={submit} className="grid gap-5 p-6">
+                        {step === 0 && (
+                          <>
+                            <Heading sub="Pick the exact spot so the right team can find it.">Where is the problem?</Heading>
+                            <fieldset className="grid gap-2">
+                              <legend className="mb-2 font-medium text-sm">Location</legend>
+                              <div className="grid gap-2 sm:grid-cols-3">
+                                <select
+                                  id={`${uid}-location`}
+                                  aria-label="Building"
+                                  aria-invalid={show('location') ? true : undefined}
+                                  aria-describedby={show('location') ? `${uid}-location-error` : undefined}
+                                  className={selectClass}
+                                  value={form.buildingId}
+                                  onChange={(e) => setForm((f) => ({ ...f, buildingId: e.target.value, floor: '', spotId: '' }))}
+                                >
+                                  <option value="">Building</option>
+                                  {buildings.map((b) => (
+                                    <option key={b.id} value={b.id}>
+                                      {b.name}
+                                    </option>
+                                  ))}
+                                </select>
+                                <select
+                                  aria-label="Floor"
+                                  className={selectClass}
+                                  disabled={!building}
+                                  value={form.floor}
+                                  onChange={(e) => setForm((f) => ({ ...f, floor: e.target.value, spotId: '' }))}
+                                >
+                                  <option value="">Floor</option>
+                                  {floors.map((fl) => (
+                                    <option key={fl} value={fl}>
+                                      {floorLabel(fl)}
+                                    </option>
+                                  ))}
+                                </select>
+                                <select
+                                  aria-label="Spot"
+                                  aria-invalid={show('location') ? true : undefined}
+                                  className={selectClass}
+                                  disabled={form.floor === ''}
+                                  value={form.spotId}
+                                  onChange={(e) => {
+                                    setForm((f) => ({ ...f, spotId: e.target.value }))
+                                    setTouched((t) => ({ ...t, location: false }))
+                                  }}
+                                  onBlur={blur('location')}
+                                >
+                                  <option value="">Spot</option>
+                                  {spots.map((s) => (
+                                    <option key={s.id} value={s.id}>
+                                      {s.name}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                              <ErrorText id={`${uid}-location-error`}>{show('location')}</ErrorText>
+                            </fieldset>
 
-            <fieldset className="flex flex-col gap-2">
-              <legend className="mb-2 font-medium text-sm">Where is it?</legend>
-              <div className="grid gap-2 sm:grid-cols-3">
-                <select
-                  id={`${uid}-location`}
-                  aria-label="Building"
-                  aria-invalid={show('location') ? true : undefined}
-                  aria-describedby={show('location') ? `${uid}-location-error` : undefined}
-                  className={selectClass}
-                  value={form.buildingId}
-                  onChange={(e) => setForm((f) => ({ ...f, buildingId: e.target.value, floor: '', spotId: '' }))}
-                  onFocus={() => setTouched((t) => ({ ...t, location: false }))}
-                >
-                  <option value="">Building</option>
-                  {buildings.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  aria-label="Floor"
-                  className={selectClass}
-                  disabled={!building}
-                  value={form.floor}
-                  onChange={(e) => setForm((f) => ({ ...f, floor: e.target.value, spotId: '' }))}
-                >
-                  <option value="">Floor</option>
-                  {floors.map((fl) => (
-                    <option key={fl} value={fl}>
-                      {floorLabel(fl)}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  aria-label="Spot"
-                  aria-invalid={show('location') ? true : undefined}
-                  className={selectClass}
-                  disabled={form.floor === ''}
-                  value={form.spotId}
-                  onChange={(e) => {
-                    setForm((f) => ({ ...f, spotId: e.target.value }))
-                    setTouched((t) => ({ ...t, location: false }))
-                  }}
-                  onBlur={blur('location')}
-                >
-                  <option value="">Spot</option>
-                  {spots.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
+                            <div className="grid gap-2">
+                              <Label htmlFor={`${uid}-landmark`} optional>
+                                Landmark
+                              </Label>
+                              <Input
+                                id={`${uid}-landmark`}
+                                value={form.landmark}
+                                maxLength={120}
+                                placeholder="next to Lab 104"
+                                onChange={(e) => set('landmark', e.target.value)}
+                              />
+                            </div>
+
+                            <div className="grid gap-2">
+                              <Label htmlFor={`${uid}-categoryId`}>What kind of problem?</Label>
+                              <div>
+                                <select
+                                  id={`${uid}-categoryId`}
+                                  aria-invalid={show('categoryId') ? true : undefined}
+                                  aria-describedby={show('categoryId') ? `${uid}-categoryId-error` : undefined}
+                                  className={selectClass}
+                                  value={form.categoryId}
+                                  onChange={(e) => set('categoryId', e.target.value)}
+                                  onBlur={blur('categoryId')}
+                                >
+                                  <option value="">Choose a category</option>
+                                  {categories.map((c) => (
+                                    <option key={c.id} value={c.id}>
+                                      {c.name}
+                                    </option>
+                                  ))}
+                                </select>
+                                <ErrorText id={`${uid}-categoryId-error`}>{show('categoryId')}</ErrorText>
+                              </div>
+                            </div>
+
+                            <SimilarIssues spotId={form.spotId} categoryId={form.categoryId} />
+                          </>
+                        )}
+
+                        {step === 1 && (
+                          <>
+                            <Heading sub="A short title and a photo help it get fixed faster.">What's wrong?</Heading>
+                            <div className="grid gap-2">
+                              <div className="flex items-baseline justify-between gap-2">
+                                <Label htmlFor={`${uid}-title`}>Title</Label>
+                                <span className="text-muted-foreground text-xs tabular-nums">{form.title.length}/120</span>
+                              </div>
+                              <div>
+                                <Input
+                                  id={`${uid}-title`}
+                                  value={form.title}
+                                  maxLength={120}
+                                  placeholder="Tap leaking in the washroom"
+                                  aria-invalid={show('title') ? true : undefined}
+                                  aria-describedby={show('title') ? `${uid}-title-error` : undefined}
+                                  onChange={(e) => set('title', e.target.value)}
+                                  onBlur={blur('title')}
+                                />
+                                <ErrorText id={`${uid}-title-error`}>{show('title')}</ErrorText>
+                              </div>
+                            </div>
+                            <div className="grid gap-2">
+                              <div className="flex items-baseline justify-between gap-2">
+                                <Label htmlFor={`${uid}-description`} optional>
+                                  Details
+                                </Label>
+                                <span className="text-muted-foreground text-xs tabular-nums">{form.description.length}/2000</span>
+                              </div>
+                              <Textarea
+                                id={`${uid}-description`}
+                                value={form.description}
+                                maxLength={2000}
+                                rows={3}
+                                placeholder="Since this morning, water on the floor near the sinks"
+                                onChange={(e) => set('description', e.target.value)}
+                              />
+                            </div>
+                            <div className="grid gap-2">
+                              <span className="font-medium text-sm">
+                                Photo <span className="font-normal text-muted-foreground">(optional)</span>
+                              </span>
+                              <PhotoTray
+                                photo={photo}
+                                error={photoError}
+                                onPick={pickPhoto}
+                                onRetry={() => photo && startUpload(photo.file)}
+                                onRemove={removePhoto}
+                              />
+                            </div>
+                          </>
+                        )}
+
+                        {step === 2 && (
+                          <>
+                            <Heading sub="Check it once. Students and staff will see this.">Ready to post</Heading>
+                            <Summary
+                              onEdit={go}
+                              rows={[
+                                { label: 'Where', value: where, step: 0 },
+                                { label: 'Category', value: category?.name, step: 0 },
+                                { label: 'Title', value: form.title.trim(), step: 1 },
+                                { label: 'Details', value: form.description.trim() || <span className="text-muted-foreground">None</span>, step: 1 },
+                                {
+                                  label: 'Photo',
+                                  value: photo ? (photo.status === 'error' ? <span className="text-destructive-foreground">Upload failed</span> : 'Added') : <span className="text-muted-foreground">None</span>,
+                                  step: 1,
+                                },
+                              ]}
+                            />
+                            <div className="flex items-start justify-between gap-4 rounded-xl border bg-background p-3 dark:bg-input/32">
+                              <span className="flex flex-col gap-0.5">
+                                <label htmlFor={`${uid}-anon`} className="font-medium text-sm">
+                                  Post anonymously
+                                </label>
+                                <span id={`${uid}-anon-hint`} className="text-muted-foreground text-xs">
+                                  Other students won't see your name. Admins can, so misuse can still be handled.
+                                </span>
+                              </span>
+                              <Switch
+                                id={`${uid}-anon`}
+                                aria-describedby={`${uid}-anon-hint`}
+                                checked={form.isAnonymous}
+                                onCheckedChange={(v) => set('isAnonymous', v)}
+                              />
+                            </div>
+                            {formError && (
+                              <Alert variant="error">
+                                <AlertDescription>{formError}</AlertDescription>
+                              </Alert>
+                            )}
+                          </>
+                        )}
+
+                        <div className="flex items-center justify-between pt-1">
+                          {step > 0 ? (
+                            <Button type="button" variant="ghost" onClick={() => go(step - 1)}>
+                              <ArrowLeftIcon aria-hidden="true" />
+                              Back
+                            </Button>
+                          ) : (
+                            <span className="text-muted-foreground text-xs tabular-nums">
+                              Step {step + 1} of {STEPS.length}
+                            </span>
+                          )}
+                          <Button type="submit" loading={posting}>
+                            {step === STEPS.length - 1 ? 'Post issue' : 'Next'}
+                            {step < STEPS.length - 1 && <ArrowRightIcon aria-hidden="true" />}
+                          </Button>
+                        </div>
+                      </form>
+                    )}
+                  </motion.div>
+                </AnimatePresence>
               </div>
-              <FieldError id={`${uid}-location-error`}>{show('location')}</FieldError>
-            </fieldset>
-
-            <div className="flex flex-col gap-2">
-              <Label htmlFor={`${uid}-landmark`} optional>
-                Landmark
-              </Label>
-              <Input
-                id={`${uid}-landmark`}
-                value={form.landmark}
-                maxLength={120}
-                placeholder="next to Lab 104"
-                onChange={(e) => set('landmark', e.target.value)}
-              />
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Label htmlFor={`${uid}-categoryId`}>What kind of problem?</Label>
-              <select
-                id={`${uid}-categoryId`}
-                aria-invalid={show('categoryId') ? true : undefined}
-                aria-describedby={show('categoryId') ? `${uid}-categoryId-error` : undefined}
-                className={cn(selectClass, 'sm:max-w-xs')}
-                value={form.categoryId}
-                onChange={(e) => set('categoryId', e.target.value)}
-                onBlur={blur('categoryId')}
-              >
-                <option value="">Choose a category</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-              <FieldError id={`${uid}-categoryId-error`}>{show('categoryId')}</FieldError>
-            </div>
-
-            <SimilarIssues spotId={form.spotId} categoryId={form.categoryId} />
-
-            <div className="flex flex-col gap-2">
-              <div className="flex items-baseline justify-between gap-2">
-                <Label htmlFor={`${uid}-title`}>Title</Label>
-                <span className="text-muted-foreground text-xs tabular-nums">{form.title.length}/120</span>
-              </div>
-              <Input
-                id={`${uid}-title`}
-                value={form.title}
-                maxLength={120}
-                placeholder="Tap leaking in the washroom"
-                aria-invalid={show('title') ? true : undefined}
-                aria-describedby={show('title') ? `${uid}-title-error` : undefined}
-                onChange={(e) => set('title', e.target.value)}
-                onBlur={blur('title')}
-              />
-              <FieldError id={`${uid}-title-error`}>{show('title')}</FieldError>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <div className="flex items-baseline justify-between gap-2">
-                <Label htmlFor={`${uid}-description`} optional>
-                  Details
-                </Label>
-                <span className="text-muted-foreground text-xs tabular-nums">{form.description.length}/2000</span>
-              </div>
-              <Textarea
-                id={`${uid}-description`}
-                value={form.description}
-                maxLength={2000}
-                rows={4}
-                placeholder="Since this morning, water on the floor near the sinks"
-                onChange={(e) => set('description', e.target.value)}
-              />
-            </div>
-
-            <div className="flex items-start justify-between gap-4 rounded-xl border bg-card p-3">
-              <span className="flex flex-col gap-0.5">
-                <label htmlFor={`${uid}-anon`} className="font-medium text-sm">
-                  Post anonymously
-                </label>
-                <span id={`${uid}-anon-hint`} className="text-muted-foreground text-xs">
-                  Other students won't see your name. Admins can, so misuse can still be handled.
-                </span>
-              </span>
-              <Switch
-                id={`${uid}-anon`}
-                aria-describedby={`${uid}-anon-hint`}
-                checked={form.isAnonymous}
-                onCheckedChange={(v) => set('isAnonymous', v)}
-              />
-            </div>
-
-            {formError && (
-              <Alert variant="error">
-                <AlertDescription>{formError}</AlertDescription>
-              </Alert>
-            )}
+            </motion.div>
           </div>
         </div>
-
-        <div className="flex shrink-0 items-center justify-end gap-2 border-t bg-background px-4 py-3 md:px-6">
-          <Button render={<Link to="/" />} variant="ghost">
-            Cancel
-          </Button>
-          <Button type="submit" loading={Boolean(busy)}>
-            Post issue
-          </Button>
-          <span className="sr-only" aria-live="polite">
-            {busy}
-          </span>
-        </div>
-      </form>
+      </div>
     </section>
   )
 }
