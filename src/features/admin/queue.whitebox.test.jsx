@@ -10,6 +10,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { uploadIssuePhoto } from '@/features/report/photo'
 import { api } from '@/lib/api'
 import { AdminQueuePage } from './AdminQueuePage'
+import { pick } from '@/test/pick'
 
 vi.mock('@/lib/api', () => ({ api: vi.fn() }))
 vi.mock('@/features/auth/AuthProvider', () => ({ useAuth: vi.fn() }))
@@ -149,8 +150,7 @@ describe('priority queue: white-box', () => {
     const user = userEvent.setup()
     await renderQueue()
     const panel = await openPanel(user, 'Wire sparking')
-    await within(panel).findByRole('option', { name: 'Plumbing' })
-    await user.selectOptions(within(panel).getByRole('combobox', { name: 'Department' }), 'Not assigned')
+    await pick(user, within(panel).getByRole('combobox', { name: 'Department' }), 'Not assigned')
     expect(api).toHaveBeenCalledWith('/admin/issues/1', { method: 'PATCH', body: JSON.stringify({ departmentId: null }) })
 
     api.mockImplementation((path) => (path === '/admin/issues/1' ? Promise.reject(new Error('This issue is already closed.')) : Promise.resolve(respond(path))))

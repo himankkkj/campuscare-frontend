@@ -11,6 +11,7 @@ import { StepIndicator } from '@/components/step-indicator'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { SimpleSelect } from '@/components/ui/simple-select'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -42,9 +43,6 @@ function saveDraft(value) {
     // storage blocked: the form still works, it just isn't remembered
   }
 }
-
-const selectClass =
-  'h-9 w-full cursor-pointer rounded-lg border border-input bg-background px-2.5 text-base shadow-xs/5 outline-none ring-ring/24 transition-shadow focus-visible:border-ring focus-visible:ring-[3px] aria-invalid:border-destructive/60 disabled:cursor-not-allowed disabled:opacity-64 sm:h-8 sm:text-sm dark:bg-input/32'
 
 function Heading({ children, sub }) {
   return (
@@ -362,55 +360,40 @@ export function ReportPage() {
                             <fieldset className="grid gap-2">
                               <legend className="mb-2 font-medium text-sm">Location</legend>
                               <div className="grid gap-2 sm:grid-cols-3">
-                                <select
+                                <SimpleSelect
                                   id={`${uid}-location`}
                                   aria-label="Building"
                                   aria-invalid={show('location') ? true : undefined}
                                   aria-describedby={show('location') ? `${uid}-location-error` : undefined}
-                                  className={selectClass}
+                                  className="min-w-0"
+                                  placeholder="Building"
                                   value={form.buildingId}
-                                  onChange={(e) => setForm((f) => ({ ...f, buildingId: e.target.value, floor: '', spotId: '' }))}
-                                >
-                                  <option value="">Building</option>
-                                  {buildings.map((b) => (
-                                    <option key={b.id} value={b.id}>
-                                      {b.name}
-                                    </option>
-                                  ))}
-                                </select>
-                                <select
+                                  onValueChange={(v) => setForm((f) => ({ ...f, buildingId: v, floor: '', spotId: '' }))}
+                                  options={buildings.map((b) => ({ value: String(b.id), label: b.name }))}
+                                />
+                                <SimpleSelect
                                   aria-label="Floor"
-                                  className={selectClass}
+                                  className="min-w-0"
+                                  placeholder="Floor"
                                   disabled={!building}
                                   value={form.floor}
-                                  onChange={(e) => setForm((f) => ({ ...f, floor: e.target.value, spotId: '' }))}
-                                >
-                                  <option value="">Floor</option>
-                                  {floors.map((fl) => (
-                                    <option key={fl} value={fl}>
-                                      {floorLabel(fl)}
-                                    </option>
-                                  ))}
-                                </select>
-                                <select
+                                  onValueChange={(v) => setForm((f) => ({ ...f, floor: v, spotId: '' }))}
+                                  options={floors.map((fl) => ({ value: String(fl), label: floorLabel(fl) }))}
+                                />
+                                <SimpleSelect
                                   aria-label="Spot"
                                   aria-invalid={show('location') ? true : undefined}
-                                  className={selectClass}
+                                  className="min-w-0"
+                                  placeholder="Spot"
                                   disabled={form.floor === ''}
                                   value={form.spotId}
-                                  onChange={(e) => {
-                                    setForm((f) => ({ ...f, spotId: e.target.value }))
+                                  onValueChange={(v) => {
+                                    setForm((f) => ({ ...f, spotId: v }))
                                     setTouched((t) => ({ ...t, location: false }))
                                   }}
-                                  onBlur={blur('location')}
-                                >
-                                  <option value="">Spot</option>
-                                  {spots.map((s) => (
-                                    <option key={s.id} value={s.id}>
-                                      {s.name}
-                                    </option>
-                                  ))}
-                                </select>
+                                  onClose={blur('location')}
+                                  options={spots.map((s) => ({ value: String(s.id), label: s.name }))}
+                                />
                               </div>
                               <ErrorText id={`${uid}-location-error`}>{show('location')}</ErrorText>
                             </fieldset>
@@ -431,22 +414,16 @@ export function ReportPage() {
                             <div className="grid gap-2">
                               <Label htmlFor={`${uid}-categoryId`}>What kind of problem?</Label>
                               <div>
-                                <select
+                                <SimpleSelect
                                   id={`${uid}-categoryId`}
                                   aria-invalid={show('categoryId') ? true : undefined}
                                   aria-describedby={show('categoryId') ? `${uid}-categoryId-error` : undefined}
-                                  className={selectClass}
+                                  placeholder="Choose a category"
                                   value={form.categoryId}
-                                  onChange={(e) => set('categoryId', e.target.value)}
-                                  onBlur={blur('categoryId')}
-                                >
-                                  <option value="">Choose a category</option>
-                                  {categories.map((c) => (
-                                    <option key={c.id} value={c.id}>
-                                      {c.name}
-                                    </option>
-                                  ))}
-                                </select>
+                                  onValueChange={(v) => set('categoryId', v)}
+                                  onClose={blur('categoryId')}
+                                  options={categories.map((c) => ({ value: String(c.id), label: c.name }))}
+                                />
                                 <ErrorText id={`${uid}-categoryId-error`}>{show('categoryId')}</ErrorText>
                               </div>
                             </div>

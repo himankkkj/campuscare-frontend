@@ -9,6 +9,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { api } from '@/lib/api'
 import { uploadIssuePhoto } from './photo'
 import { ReportPage } from './ReportPage'
+import { pick } from '@/test/pick'
 
 vi.mock('@/lib/api', () => ({ api: vi.fn() }))
 vi.mock('@/features/auth/AuthProvider', () => ({ useAuth: vi.fn() }))
@@ -29,11 +30,10 @@ function renderReport() {
 }
 const next = (user) => user.click(screen.getByRole('button', { name: 'Next' }))
 async function fillWhere(user) {
-  await user.selectOptions(await screen.findByRole('combobox', { name: 'Building' }), 'Main Building')
-  await user.selectOptions(screen.getByRole('combobox', { name: 'Floor' }), 'Floor 2')
-  await user.selectOptions(screen.getByRole('combobox', { name: 'Spot' }), 'Boys washroom')
-  await screen.findByRole('option', { name: 'Water & Plumbing' })
-  await user.selectOptions(screen.getByRole('combobox', { name: 'What kind of problem?' }), '2')
+  await pick(user, await screen.findByRole('combobox', { name: 'Building' }), 'Main Building')
+  await pick(user, screen.getByRole('combobox', { name: 'Floor' }), 'Floor 2')
+  await pick(user, screen.getByRole('combobox', { name: 'Spot' }), 'Boys washroom')
+  await pick(user, screen.getByRole('combobox', { name: 'What kind of problem?' }), 'Water & Plumbing')
 }
 async function toWhat(user, title = 'Tap leaking') {
   await fillWhere(user)
@@ -64,7 +64,7 @@ describe('ReportPage: white-box', () => {
   test('a corrupt saved draft is ignored', async () => {
     localStorage.setItem('campuscare:report-draft', '{not json')
     renderReport()
-    expect(await screen.findByRole('combobox', { name: 'Building' })).toHaveValue('')
+    expect(await screen.findByRole('combobox', { name: 'Building' })).toHaveTextContent('Building')
   })
 
   // SimilarIssues: your own report says so; voting on another updates it in place
@@ -177,7 +177,7 @@ describe('ReportPage: white-box', () => {
     await user.click(screen.getByRole('button', { name: 'Post issue' }))
     await user.click(await screen.findByRole('button', { name: 'Report another' }))
     expect(await screen.findByRole('heading', { name: 'Where is the problem?' })).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: 'Building' })).toHaveValue('1')
-    expect(screen.getByRole('combobox', { name: 'Spot' })).toHaveValue('')
+    expect(screen.getByRole('combobox', { name: 'Building' })).toHaveTextContent('Main Building')
+    expect(screen.getByRole('combobox', { name: 'Spot' })).toHaveTextContent('Spot')
   })
 })

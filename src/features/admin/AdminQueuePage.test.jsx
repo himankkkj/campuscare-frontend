@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { api } from '@/lib/api'
 import { AdminQueuePage } from './AdminQueuePage'
+import { pick } from '@/test/pick'
 
 vi.mock('@/lib/api', () => ({ api: vi.fn() }))
 vi.mock('@/features/auth/AuthProvider', () => ({ useAuth: vi.fn() }))
@@ -85,9 +86,8 @@ describe('AdminQueuePage', () => {
     const user = userEvent.setup()
     renderQueue()
     const panel = await openRow(user, 'Wire sparking')
-    await within(panel).findByRole('option', { name: 'Plumbing' })
     expect(within(panel).getByRole('button', { name: 'Assigned' })).toBeDisabled() // needs a department first
-    await user.selectOptions(within(panel).getByRole('combobox', { name: 'Department' }), 'Plumbing')
+    await pick(user, within(panel).getByRole('combobox', { name: 'Department' }), 'Plumbing')
     expect(api).toHaveBeenCalledWith('/admin/issues/2', { method: 'PATCH', body: JSON.stringify({ departmentId: 2 }) })
   })
 

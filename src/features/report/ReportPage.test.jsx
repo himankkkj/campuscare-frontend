@@ -6,6 +6,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { api } from '@/lib/api'
 import { uploadIssuePhoto } from './photo'
 import { ReportPage } from './ReportPage'
+import { pick } from '@/test/pick'
 
 vi.mock('@/lib/api', () => ({ api: vi.fn() }))
 vi.mock('@/features/auth/AuthProvider', () => ({ useAuth: vi.fn() }))
@@ -24,7 +25,7 @@ const LOCATIONS = [
   { id: 2, name: 'CSE Block', spots: [{ id: 20, floor: 1, name: 'Corridor' }] },
 ]
 const CATEGORIES = [{ id: 2, name: 'Water & Plumbing' }, { id: 1, name: 'Electrical' }]
-const WATER = '2' // "&" is "&amp;" in option HTML, so pick this category by value
+const WATER = 'Water & Plumbing'
 
 let similar
 function renderReport() {
@@ -39,11 +40,10 @@ const step = () => screen.getByRole('listitem', { current: 'step' })
 const next = (user) => user.click(screen.getByRole('button', { name: 'Next' }))
 
 async function fillWhere(user, category = WATER) {
-  await user.selectOptions(await screen.findByRole('combobox', { name: 'Building' }), 'Main Building')
-  await user.selectOptions(screen.getByRole('combobox', { name: 'Floor' }), 'Floor 2')
-  await user.selectOptions(screen.getByRole('combobox', { name: 'Spot' }), 'Boys washroom')
-  await screen.findByRole('option', { name: 'Water & Plumbing' })
-  await user.selectOptions(screen.getByRole('combobox', { name: 'What kind of problem?' }), category)
+  await pick(user, await screen.findByRole('combobox', { name: 'Building' }), 'Main Building')
+  await pick(user, screen.getByRole('combobox', { name: 'Floor' }), 'Floor 2')
+  await pick(user, screen.getByRole('combobox', { name: 'Spot' }), 'Boys washroom')
+  await pick(user, screen.getByRole('combobox', { name: 'What kind of problem?' }), category)
 }
 
 describe('ReportPage (step flow)', () => {
@@ -75,15 +75,13 @@ describe('ReportPage (step flow)', () => {
     const user = userEvent.setup()
     renderReport()
     expect(screen.getByRole('combobox', { name: 'Floor' })).toBeDisabled()
-    await user.selectOptions(await screen.findByRole('combobox', { name: 'Building' }), 'Main Building')
+    await pick(user, await screen.findByRole('combobox', { name: 'Building' }), 'Main Building')
     const floor = screen.getByRole('combobox', { name: 'Floor' })
-    expect(within(floor).getAllByRole('option').map((o) => o.textContent)).toEqual(['Floor', 'Ground floor', 'Floor 2'])
-    await user.selectOptions(floor, 'Floor 2')
-    expect(within(screen.getByRole('combobox', { name: 'Spot' })).getAllByRole('option').map((o) => o.textContent)).toEqual([
-      'Spot',
-      'Boys washroom',
-      'Lab',
-    ])
+    await user.click(floor)
+    expect((await screen.findAllByRole('option')).map((o) => o.textContent)).toEqual(['Ground floor', 'Floor 2'])
+    await user.click(screen.getByRole('option', { name: 'Floor 2' }))
+    await user.click(screen.getByRole('combobox', { name: 'Spot' }))
+    expect((await screen.findAllByRole('option')).map((o) => o.textContent)).toEqual(['Boys washroom', 'Lab'])
   })
 
   test('Next on an empty step says what is missing and stays put', async () => {
@@ -161,7 +159,7 @@ describe('ReportPage (step flow)', () => {
       return 'user-1/abc.webp'
     })
     renderReport()
-    await fillWhere(user, '1')
+    await fillWhere(user, 'Electrical')
     await next(user)
     await user.upload(await screen.findByLabelText('Photo'), new File(['x'], 'tap.jpg', { type: 'image/jpeg' }))
     expect(await screen.findByText('Uploaded')).toBeInTheDocument()
@@ -178,7 +176,7 @@ describe('ReportPage (step flow)', () => {
     const user = userEvent.setup()
     uploadIssuePhoto.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce('user-1/ok.webp')
     renderReport()
-    await fillWhere(user, '1')
+    await fillWhere(user, 'Electrical')
     await next(user)
     await user.upload(await screen.findByLabelText('Photo'), new File(['x'], 'tap.jpg', { type: 'image/jpeg' }))
     await user.click(await screen.findByRole('button', { name: 'Retry uploading tap.jpg' }))
@@ -188,7 +186,7 @@ describe('ReportPage (step flow)', () => {
   test('rejects a file that is not a photo', async () => {
     const user = userEvent.setup({ applyAccept: false })
     renderReport()
-    await fillWhere(user, '1')
+    await fillWhere(user, 'Electrical')
     await next(user)
     await user.upload(await screen.findByLabelText('Photo'), new File(['x'], 'notes.pdf', { type: 'application/pdf' }))
     expect(screen.getByText(/Choose a photo/)).toBeInTheDocument()
@@ -205,7 +203,7 @@ describe('ReportPage (step flow)', () => {
       return Promise.resolve([])
     })
     renderReport()
-    await fillWhere(user, '1')
+    await fillWhere(user, 'Electrical')
     await next(user)
     await user.type(await screen.findByRole('textbox', { name: 'Title' }), 'Loose wire')
     await next(user)
@@ -216,6 +214,6 @@ describe('ReportPage (step flow)', () => {
   test('restores an unfinished draft', async () => {
     localStorage.setItem('campuscare:report-draft', JSON.stringify({ title: 'Half-written report', buildingId: '2' }))
     renderReport()
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Building' })).toHaveValue('2'))
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Building' })).toHaveTextContent('CSE Block'))
   })
 })

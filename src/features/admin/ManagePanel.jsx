@@ -6,6 +6,7 @@ import { Link } from 'react-router'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { SimpleSelect } from '@/components/ui/simple-select'
 import { Sheet, SheetPopup } from '@/components/ui/sheet'
 import { toastManager } from '@/components/ui/toast'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -18,9 +19,6 @@ import { useApi } from '@/lib/use-api'
 import { cn } from '@/lib/utils'
 
 const STEPS = ['assigned', 'in_progress', 'fixed']
-const selectClass =
-  'h-9 w-full cursor-pointer rounded-lg border border-input bg-background px-2.5 text-base shadow-xs/5 outline-none ring-ring/24 focus-visible:border-ring focus-visible:ring-[3px] sm:h-8 sm:text-sm dark:bg-input/32'
-
 function Section({ title, children }) {
   return (
     <section className="grid gap-2 border-t px-5 py-4">
@@ -87,19 +85,12 @@ export function ManagePanel({ issue, onClose, onChanged }) {
             </header>
 
             <Section title="Department">
-              <select
+              <SimpleSelect
                 aria-label="Department"
-                className={selectClass}
-                value={issue.department_id ?? ''}
-                onChange={(e) => patch({ departmentId: e.target.value ? Number(e.target.value) : null }, 'Department updated')}
-              >
-                <option value="">Not assigned</option>
-                {departments.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
-              </select>
+                value={String(issue.department_id ?? '')}
+                onValueChange={(v) => patch({ departmentId: v ? Number(v) : null }, 'Department updated')}
+                options={[{ value: '', label: 'Not assigned' }, ...departments.map((d) => ({ value: String(d.id), label: d.name }))]}
+              />
             </Section>
 
             <Section title="Status">
