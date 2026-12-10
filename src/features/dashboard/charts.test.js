@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vitest'
 import { buildSeries } from './BreakdownChart'
-import { buildYear } from './FixHeatmap'
 import { sampleMonotone } from './TrendChart'
 
 describe('sampleMonotone', () => {
@@ -35,31 +34,5 @@ describe('buildSeries', () => {
 
   test('no Other when there are four or fewer', () => {
     expect(buildSeries([r('reported', 'A', 1)], 'category', 'reported', periods).map((x) => x.name)).toEqual(['A'])
-  })
-})
-
-describe('buildYear (streaks count Monday to Saturday)', () => {
-  // 12 Dec 2026 is a Saturday; 6 Dec a Sunday.
-  const days = ['2026-12-04', '2026-12-05', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12'].map((date) => ({ date, count: 1 }))
-
-  test('a Sunday with no fixes does not break a streak', () => {
-    const y = buildYear([...days, { date: '2026-11-20', count: 6 }], '2026-12-12')
-    expect(y.current.length).toBe(8)
-    expect(y.longest).toBe(y.current)
-    expect(y.cells[y.best].count).toBe(6)
-    expect(y.total).toBe(14)
-    expect(y.cells[y.endIdx].row).toBe(5) // Saturday row (Monday = 0)
-  })
-
-  test('the streak still counts if today has no fixes yet, but not after a missed working day', () => {
-    expect(buildYear(days.slice(0, -1), '2026-12-12').current.length).toBe(7)
-    expect(buildYear(days.slice(0, -2), '2026-12-12').current).toBe(null)
-    expect(buildYear([], '2026-12-12').longest).toBe(null)
-  })
-
-  test('a streak of three or more shows each day within it', () => {
-    const y = buildYear(days, '2026-12-12')
-    const i = y.cells.findIndex((c) => c.t === Date.UTC(2026, 11, 7))
-    expect(y.runOf.get(i).day).toBe(3)
   })
 })

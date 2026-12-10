@@ -14,6 +14,7 @@ import { api } from '@/lib/api'
 import { dayLabel, timeAgo } from '@/lib/format'
 import { useApi } from '@/lib/use-api'
 import { cn } from '@/lib/utils'
+import { FixStreak } from './FixStreak'
 import { IssuePost } from './IssuePost'
 import { categoryTone } from './status'
 
@@ -76,10 +77,11 @@ function PostSkeleton() {
   )
 }
 
-// Wide screens only: the issues that have waited longest, and the campus in two numbers.
+// Wide screens only: the issues that have waited longest, the campus in two numbers, and the fix streak.
 function SideColumn() {
   const overdue = useApi('/issues?sort=overdue&limit=3').data ?? []
   const counts = useApi('/issues/counts').data
+  const days = useApi('/dashboard').data?.days // public and cached for a minute
   return (
     <aside aria-label="Campus overview" className="sticky top-0 hidden w-[300px] shrink-0 flex-col gap-4 self-start py-4 @5xl:flex">
       <section aria-labelledby="side-overdue" className="rounded-2xl border bg-card p-4 shadow-xs/5">
@@ -135,6 +137,8 @@ function SideColumn() {
           Report an issue
         </Button>
       </section>
+
+      {days && <FixStreak days={days} />}
     </aside>
   )
 }

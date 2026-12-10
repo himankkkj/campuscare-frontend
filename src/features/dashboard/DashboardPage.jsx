@@ -2,7 +2,7 @@
 // Totals and medians only (no titles, no names), so anyone can open it without signing in.
 // Forms follow the dataviz skill: a KPI row of tiles, a ranked meter list for departments
 // (one hue, the value as text beside each bar), a metric card with two lines for the weekly trend,
-// stacked monthly bars with a share table, and a one-hue calendar of daily fixes.
+// and stacked monthly bars with a share table.
 // Text never wears the chart colour.
 import { ChartColumnIcon, ClockAlertIcon, RefreshCwIcon } from 'lucide-react'
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert'
@@ -13,7 +13,6 @@ import { hoursLabel } from '@/lib/format'
 import { useApi } from '@/lib/use-api'
 import { cn } from '@/lib/utils'
 import { BreakdownChart } from './BreakdownChart'
-import { FixHeatmap } from './FixHeatmap'
 import { TrendChart } from './TrendChart'
 
 const card = 'min-w-0 rounded-2xl border bg-card p-4 shadow-xs/5 md:p-5'
@@ -146,10 +145,6 @@ export function DashboardPage() {
                   <BreakdownChart months={data.months} />
                 </Section>
               </div>
-
-              <Section id="dash-days" title="Fixes, day by day" note="The last year. Streaks count working days, Monday to Saturday.">
-                <FixHeatmap days={data.days} />
-              </Section>
             </>
           )}
         </div>
