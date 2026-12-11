@@ -27,6 +27,17 @@ describe('uploadIssuePhoto', () => {
     expect(upload()).toHaveBeenCalledWith(path, expect.any(Blob), { contentType: 'image/webp' })
   })
 
+  test('also uploads a small copy for the feed next to the full photo', async () => {
+    const path = await uploadIssuePhoto(new File(['big'], 'tap.jpg'), 'user-1')
+    expect(compressImage).toHaveBeenCalledWith(expect.any(File), { max: 640, quality: 0.7 })
+    expect(upload()).toHaveBeenCalledWith(path.replace('.webp', '-thumb.webp'), expect.any(Blob), { contentType: 'image/webp' })
+  })
+
+  test('if the small copy fails the upload fails too (the feed would show a broken image)', async () => {
+    upload().mockResolvedValueOnce({ error: null }).mockResolvedValueOnce({ error: { message: 'timeout' } })
+    await expect(uploadIssuePhoto(new File(['x'], 'a.jpg'), 'user-1')).rejects.toThrow("The photo didn't upload")
+  })
+
   test('every upload gets a unique file name', async () => {
     const a = await uploadIssuePhoto(new File(['x'], 'a.jpg'), 'user-1')
     const b = await uploadIssuePhoto(new File(['x'], 'a.jpg'), 'user-1')

@@ -269,7 +269,7 @@ export function IssuePost({ issue, onVote, full = false }) {
             className="relative z-10 mt-1.5 block w-full cursor-zoom-in overflow-hidden rounded-2xl border outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <img
-              src={issue.photo_url}
+              src={(!full && issue.photo_thumb_url) || issue.photo_url}
               alt={alt}
               loading="lazy"
               className="aspect-[16/10] w-full object-cover transition-transform duration-300 ease-out [@media(hover:hover)]:hover:scale-[1.02]"
