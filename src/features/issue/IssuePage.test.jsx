@@ -106,7 +106,8 @@ describe('IssuePage', () => {
   test('a removed or hidden issue explains itself', async () => {
     api.mockImplementation(() => Promise.reject(Object.assign(new Error('nope'), { status: 404 })))
     renderIssue()
-    expect(await screen.findByRole('alert')).toHaveTextContent("doesn't exist or has been removed")
+    expect(await screen.findByRole('heading', { name: 'This issue doesn’t exist' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Report an issue' })).toHaveAttribute('href', '/report')
   })
 
   describe('when an admin marks it fixed', () => {

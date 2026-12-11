@@ -13,6 +13,7 @@ import { IssuePost } from '@/features/feed/IssuePost'
 import { Comments } from './Comments'
 import { STATUS } from '@/features/feed/status'
 import { PAGE, PageHeader } from '@/features/shell/PageHeader'
+import { PageNotFound } from '@/features/shell/RouteError'
 import { api } from '@/lib/api'
 import { useApi } from '@/lib/use-api'
 import { cn } from '@/lib/utils'
@@ -266,11 +267,15 @@ export function IssuePage() {
             </div>
           )}
 
-          {issue.error && (
+          {issue.error?.status === 404 && (
+            <PageNotFound title="This issue doesn’t exist" description="It may have been removed, or merged into another report about the same problem." />
+          )}
+
+          {issue.error && issue.error.status !== 404 && (
             <div className="px-3">
               <Alert variant="error">
                 <AlertDescription>
-                  {issue.error.status === 404 ? "This issue doesn't exist or has been removed." : "Couldn't load this issue. Check your connection and try again."}
+                  Couldn't load this issue. Check your connection and try again.
                 </AlertDescription>
               </Alert>
             </div>
