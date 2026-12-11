@@ -27,7 +27,7 @@ export function AuthorAvatar({ name, className = 'size-10' }) {
 
 // ---- "Me too", after devl.dev "Like Burst": the arrow squeezes and pops full with a thin
 // ring and a flick of sparks, the count rolls digit by digit like an odometer, and taking
-// the vote back fades quietly. In the brand coral.
+// the vote back fades quietly. In the brand lime instead of a red heart.
 const out = [0.22, 1, 0.36, 1]
 const SPARKS = Array.from({ length: 8 }, (_, i) => i * 45)
 

@@ -1,6 +1,6 @@
 // devl.dev "Drip Badge": a count pill that drips a drop when the number goes up and splits a bead
 // off when it goes down; the digits roll. Converted from devl's TSX to JSX for this project, with a
-// `brand` (coral) tone added. Reduced motion: no drips, digits fade.
+// `brand` (lime) tone added. Reduced motion: no drips, digits fade.
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'

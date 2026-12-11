@@ -146,9 +146,9 @@
 
 :root {
     /* Brand and neutrals follow the devl.dev system */
-    --brand: #ff5a36;                          /* coral, the logo's colour */
-    --brand-foreground: #2b0b04;               /* text on top of coral (5.9:1) */
-    --brand-ink: #c2391a;                      /* coral-family text on light backgrounds (5.4:1) */
+    --brand: #c4f252;                          /* lime */
+    --brand-foreground: #1c2c09;               /* text on top of lime */
+    --brand-ink: #3f7b04;                      /* lime-family text on light backgrounds */
     --surface: var(--color-neutral-50);        /* raised panels */
     --destructive-foreground: var(--color-red-700);
     --info: var(--color-blue-500);
@@ -198,7 +198,7 @@
 }
 
 .dark {
-    --brand-ink: #ff7a5c;                      /* lighter coral on dark (7.2:1) */
+    --brand-ink: var(--brand);                 /* lime reads fine on dark */
     --surface: #1b1b1b;
     --destructive-foreground: var(--color-red-400);
     --info: var(--color-blue-500);

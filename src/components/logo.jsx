@@ -1,25 +1,22 @@
 import { cn } from '@/lib/utils'
 
-// The CampusCare mark: a hand-cut campus building, looking up and smiling. Coral (the brand colour).
+// The CampusCare mark: a C that wraps around a spot (the teal dot), the place that gets looked after.
+// The ring follows the text colour, so it works on light and dark backgrounds.
 export function LogoMark({ className, ...props }) {
   return (
-    <svg viewBox="0 0 100 100" aria-hidden="true" className={cn('size-6 shrink-0', className)} {...props}>
-      <path d="M13 41 L49 8 L88 36 L85 91 L15 93 Z" className="fill-brand stroke-brand" strokeWidth="5" strokeLinejoin="round" />
-      <circle cx="37" cy="54" r="8.5" fill="#fff" />
-      <circle cx="63" cy="52" r="8.5" fill="#fff" />
-      <circle cx="40" cy="51" r="4" fill="#111" />
-      <circle cx="66" cy="49" r="4" fill="#111" />
-      <path d="M33 70 Q49 83 67 68" fill="none" stroke="#fff" strokeWidth="5.5" strokeLinecap="round" />
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={cn('size-6 shrink-0', className)} {...props}>
+      <path d="M17.02 6.43A7.5 7.5 0 1 0 17.02 17.57" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
+      <circle cx="19.6" cy="12" r="2.1" className="fill-teal-500" />
     </svg>
   )
 }
 
-// Mark + heavy lowercase wordmark.
+// Mark + lowercase wordmark, as in the brand board.
 export function Logo({ className, markClassName }) {
   return (
     <span className={cn('flex items-center gap-2', className)}>
       <LogoMark className={markClassName} />
-      <span className="font-black lowercase tracking-tighter">CampusCare</span>
+      <span className="font-semibold lowercase tracking-tight">CampusCare</span>
     </span>
   )
 }
