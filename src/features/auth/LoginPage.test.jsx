@@ -53,7 +53,7 @@ describe('LoginPage', () => {
   test('explains the rejection when a non-college account was refused, with a next step', () => {
     window.history.replaceState(null, '', '/login?error=server_error&error_description=Database+error+saving+new+user')
     renderLogin()
-    expect(screen.getByRole('alert')).toHaveTextContent(/Sign in with your @kletech\.ac\.in account/)
+    expect(screen.getByRole('alert')).toHaveTextContent(/Students: sign in with your @kletech\.ac\.in account\. Invited staff: use the exact email your invite was sent to/)
     expect(screen.queryByRole('button', { name: 'Copy error details' })).not.toBeInTheDocument()
   })
 
@@ -90,6 +90,21 @@ describe('LoginPage', () => {
     renderLogin()
     expect(screen.getByText('Report page')).toBeInTheDocument()
     expect(sessionStorage.getItem('cc:return')).toBeNull()
+  })
+
+  test('an admin invite link says so, and its main button lets them pick any Google account', async () => {
+    useAuth.mockReturnValue({ session: null, signIn: signIn.mockResolvedValue({}) })
+    render(
+      <MemoryRouter initialEntries={['/login?invite']}>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole('heading', { name: "You're invited to manage CampusCare" })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sign in with another account' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in with Google' }))
+    expect(signIn).toHaveBeenCalledWith({ anyAccount: true })
   })
 
   test('never follows a return address off this site', () => {

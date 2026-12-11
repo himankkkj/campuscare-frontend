@@ -18,7 +18,10 @@ function readOAuthError() {
   if (!code && !details) return null
   if (/database error saving new user/i.test(details ?? '')) {
     // Our trigger rejects accounts that are neither @kletech.ac.in nor invited admins.
-    return { message: "That Google account can't use CampusCare. Sign in with your @kletech.ac.in account, or ask an admin for an invite." }
+    return {
+      message:
+        "That Google account can't use CampusCare. Students: sign in with your @kletech.ac.in account. Invited staff: use the exact email your invite was sent to, or ask whoever invited you to check the address.",
+    }
   }
   if (code === 'access_denied') {
     return { message: 'Sign-in was cancelled before it finished. Sign in again when you are ready.' }
@@ -53,6 +56,10 @@ export function LoginPage() {
 
   if (session) return <Navigate to={returnTo(location.state?.from)} replace />
 
+  // An admin invite link (/login?invite): staff sign in with the Google account the invite was sent
+  // to, which usually isn't a college account, so that's the main button here.
+  const invited = new URLSearchParams(location.search).has('invite')
+
   async function handleSignIn(options) {
     setError(null)
     setRedirecting(true)
@@ -85,10 +92,21 @@ export function LoginPage() {
 
           {/* Our form is one button, so it sits centred in the space the story side sets */}
           <div className="flex flex-1 flex-col justify-center pt-8 md:pb-8">
-            <h1 className="text-balance font-heading font-semibold text-2xl tracking-tight">Sign in to CampusCare</h1>
+            <h1 className="text-balance font-heading font-semibold text-2xl tracking-tight">
+              {invited ? "You're invited to manage CampusCare" : 'Sign in to CampusCare'}
+            </h1>
             <p className="mt-1.5 text-pretty text-muted-foreground text-sm">
-              Use your <span className="font-medium text-foreground">@kletech.ac.in</span> Google account to report campus problems
-              and track them until they're fixed.
+              {invited ? (
+                <>
+                  Sign in with the Google account <span className="font-medium text-foreground">your invite was sent to</span>. You'll be an admin
+                  straight away: assign issues, mark them fixed and look after the campus board.
+                </>
+              ) : (
+                <>
+                  Use your <span className="font-medium text-foreground">@kletech.ac.in</span> Google account to report campus problems and track them
+                  until they're fixed.
+                </>
+              )}
             </p>
 
             {error && (
@@ -103,21 +121,28 @@ export function LoginPage() {
                 </AlertDescription>
               </Alert>
             )}
-            <Button className={error ? 'mt-5 w-full' : 'mt-7 w-full'} size="lg" onClick={() => handleSignIn()} loading={redirecting}>
+            <Button
+              className={error ? 'mt-5 w-full' : 'mt-7 w-full'}
+              size="lg"
+              onClick={() => handleSignIn(invited ? { anyAccount: true } : undefined)}
+              loading={redirecting}
+            >
               <GoogleIcon />
               Sign in with Google
             </Button>
-            <p className="mt-4 text-center text-muted-foreground text-sm">
-              Staff or admin?{' '}
-              <button
-                type="button"
-                onClick={() => handleSignIn({ anyAccount: true })}
-                disabled={redirecting}
-                className="relative cursor-pointer rounded font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-64 pointer-coarse:after:absolute pointer-coarse:after:-inset-y-3 pointer-coarse:after:inset-x-0"
-              >
-                Sign in with another account
-              </button>
-            </p>
+            {!invited && (
+              <p className="mt-4 text-center text-muted-foreground text-sm">
+                Staff or admin?{' '}
+                <button
+                  type="button"
+                  onClick={() => handleSignIn({ anyAccount: true })}
+                  disabled={redirecting}
+                  className="relative cursor-pointer rounded font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-64 pointer-coarse:after:absolute pointer-coarse:after:-inset-y-3 pointer-coarse:after:inset-x-0"
+                >
+                  Sign in with another account
+                </button>
+              </p>
+            )}
           </div>
         </div>
 

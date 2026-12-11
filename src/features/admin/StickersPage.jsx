@@ -8,6 +8,7 @@ import { Link, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { floorLabel } from '@/lib/format'
 import { useApi } from '@/lib/use-api'
+import { markSetup } from './SetupChecklist'
 
 export const reportLink = (spotId, origin = window.location.origin) => `${origin}/report?spot=${spotId}`
 
@@ -63,7 +64,7 @@ export function StickersPage() {
         </Button>
         <h1 className="font-semibold text-sm">{building ? `Stickers for ${building.name}` : 'Stickers'}</h1>
         {building && <span className="text-muted-foreground text-xs">{spots.length} stickers · A4, 12 per page</span>}
-        <Button size="sm" className="ms-auto" disabled={!spots.length} onClick={() => window.print()}>
+        <Button size="sm" className="ms-auto" disabled={!spots.length} onClick={() => (markSetup('stickers'), window.print())}>
           <PrinterIcon aria-hidden="true" />
           Print
         </Button>

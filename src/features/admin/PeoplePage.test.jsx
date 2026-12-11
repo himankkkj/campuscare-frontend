@@ -17,7 +17,7 @@ const PEOPLE = {
     { id: 's1', email: '01fe25bcs001@kletech.ac.in', name: 'Asha', role: 'student', banned: false, strikes: 0, posts: 4, last_post_at: new Date().toISOString() },
     { id: 's2', email: '01fe25bcs002@kletech.ac.in', name: 'Rahul', role: 'student', banned: true, strikes: 3, posts: 3, last_post_at: null },
   ],
-  invites: [{ email: 'warden@gmail.com', invited_at: new Date().toISOString() }],
+  invites: [{ email: 'warden@gmail.com', invited_at: new Date().toISOString(), invited_by: 'Admin' }],
 }
 
 const table = () => screen.getByRole('table', { name: 'People' })
@@ -44,6 +44,7 @@ describe('PeoplePage', () => {
     expect(screen.getByRole('radio', { name: /Invited\s*1/ })).toBeInTheDocument()
     expect(row('Rahul')).toHaveTextContent('Banned')
     expect(row('Rahul')).toHaveTextContent('3 of 3')
+    expect(row('warden@gmail.com')).toHaveTextContent("Invited by Admin · hasn't signed in yet")
   })
 
   test('you get no actions menu for yourself', async () => {
@@ -136,7 +137,10 @@ describe('PeoplePage', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Invite 2 admins' }))
     expect(api).toHaveBeenCalledWith('/admin/invites', { method: 'POST', body: JSON.stringify({ emails: ['01fe25bcs001@kletech.ac.in', 'new@gmail.com'] }) })
     // The bird takes it from here; the dialog says what the server did.
-    expect(await within(dialog).findByRole('status')).toHaveTextContent('Invites sent1 invited. Invited people become admin when they first sign in.')
+    expect(await within(dialog).findByRole('status')).toHaveTextContent("Invites sent1 invited. CampusCare doesn't email them: send them this link, and they sign in with the address you invited.")
+    await user.click(within(dialog).getByRole('button', { name: 'Copy invite link' }))
+    expect(await navigator.clipboard.readText()).toBe(`${window.location.origin}/login?invite`)
+    expect(within(dialog).getByRole('button', { name: 'Copied' })).toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: 'Done' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })

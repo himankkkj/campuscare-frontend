@@ -162,7 +162,7 @@ describe('People: white-box', () => {
     await act(user, 'warden@gmail.com', 'View details')
     const invite = await screen.findByRole('dialog', { name: 'warden@gmail.com details' })
     expect(invite).toHaveTextContent('Invite')
-    expect(invite).toHaveTextContent("Hasn't signed in yet")
+    expect(invite).toHaveTextContent("hasn't signed in yet")
     expect(invite).toHaveTextContent('becomes an admin the first time they sign in')
     expect(api).not.toHaveBeenCalledWith(expect.stringMatching(/\/admin\/users\/invite/))
     await user.keyboard('{Escape}')

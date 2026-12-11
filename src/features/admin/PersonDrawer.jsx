@@ -64,7 +64,7 @@ function Body({ person, me, actions, onAction, rolePill, statusTag }) {
                   <PersonAvatar person={person} size="size-14" />
                   <div className="flex min-w-0 flex-col gap-1">
                     <h2 className="truncate font-heading font-semibold text-lg">{person.name || person.email}</h2>
-                    <span className="truncate text-muted-foreground">{person.invite ? "Hasn't signed in yet" : person.email}</span>
+                    <span className="truncate text-muted-foreground">{person.invite ? `${person.invited_by ? `Invited by ${person.invited_by}` : 'Invited at setup'} · hasn't signed in yet` : person.email}</span>
                     <span className="flex items-center gap-2">
                       {rolePill}
                       {statusTag}

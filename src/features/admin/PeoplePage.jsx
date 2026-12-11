@@ -72,7 +72,7 @@ function Person({ person, me, onOpen }) {
           <span className="truncate">{person.name || person.email}</span>
           {me && <span className="font-normal text-muted-foreground text-xs">you</span>}
         </button>
-        <span className="truncate text-muted-foreground text-xs">{person.invite ? "Hasn't signed in yet" : person.email}</span>
+        <span className="truncate text-muted-foreground text-xs">{person.invite ? `${person.invited_by ? `Invited by ${person.invited_by}` : 'Invited at setup'} · hasn't signed in yet` : person.email}</span>
       </div>
     </div>
   )

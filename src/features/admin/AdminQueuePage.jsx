@@ -18,6 +18,7 @@ import { floorLabel, hoursLabel, timeAgo } from '@/lib/format'
 import { useApi } from '@/lib/use-api'
 import { cn } from '@/lib/utils'
 import { ManagePanel } from './ManagePanel'
+import { SetupChecklist } from './SetupChecklist'
 import { SortHeader, Segmented, StatStrip, barButton, barSurface } from './parts'
 
 // The whole queue is fetched once; each tab is a filter in the browser, so switching tabs
@@ -147,6 +148,7 @@ export function AdminQueuePage() {
             title="Priority queue"
             intro="Ranked by votes, days open and how serious the category is."
           />
+          <SetupChecklist />
 
           <StatStrip
             stats={[

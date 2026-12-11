@@ -2,7 +2,7 @@
 // report. Names are edited in place; "Remove" archives, so old issues keep their building and
 // category and a removed one can be restored. Changes show on the report form straight away.
 import { ArchiveRestoreIcon, BuildingIcon, ChevronRightIcon, MapPinnedIcon, PlusIcon, QrCodeIcon, TagIcon, Trash2Icon } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Button } from '@/components/ui/button'
@@ -16,6 +16,7 @@ import { floorLabel } from '@/lib/format'
 import { useApi } from '@/lib/use-api'
 import { cn } from '@/lib/utils'
 import { Segmented } from './parts'
+import { markSetup } from './SetupChecklist'
 
 const TABS = [
   { id: 'buildings', label: 'Buildings' },
@@ -320,6 +321,7 @@ function Categories({ categories, departments, reload }) {
 
 export function PlacesPage() {
   const [tab, setTab] = useState('buildings')
+  useEffect(() => markSetup('places'), [])
   const places = useApi('/admin/places', { keep: true })
   const departments = useApi('/lookups/departments').data ?? []
   const data = places.data
