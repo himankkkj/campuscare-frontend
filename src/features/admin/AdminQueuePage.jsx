@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils'
 import { ManagePanel } from './ManagePanel'
 import { SetupChecklist } from './SetupChecklist'
 import { SortHeader, Segmented, StatStrip, barButton, barSurface } from './parts'
+import { SkeletonSweep } from '@/components/skeleton-sweep'
 
 // The whole queue is fetched once; each tab is a filter in the browser, so switching tabs
 // needs no request and the table never blanks. `test` matches the server's own tab rules.
@@ -187,7 +188,7 @@ export function AdminQueuePage() {
 
           <div className="overflow-hidden rounded-xl border bg-card">
             {queue.loading && (
-              <div aria-busy="true" aria-label="Loading queue" className="divide-y">
+              <SkeletonSweep aria-label="Loading queue" className="divide-y">
                 {[0, 1, 2].map((i) => (
                   <div key={i} className="flex gap-3 px-4 py-3">
                     <Skeleton className="h-7 w-12" />
@@ -197,7 +198,7 @@ export function AdminQueuePage() {
                     </div>
                   </div>
                 ))}
-              </div>
+              </SkeletonSweep>
             )}
 
             {queue.error && <p className="px-4 py-6 text-destructive-foreground text-sm">Couldn't load the queue. Check your connection and refresh.</p>}

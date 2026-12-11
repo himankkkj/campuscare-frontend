@@ -4,9 +4,9 @@
 import { CheckIcon, CloudUploadIcon, RotateCwIcon, XIcon } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useId, useMemo, useRef, useState } from 'react'
-import { Spinner } from '@/components/ui/spinner'
 import { MAX_PHOTO_INPUT } from '@/lib/image'
 import { cn } from '@/lib/utils'
+import { SkeletonSweepText } from '@/components/skeleton-sweep'
 
 const formatBytes = (b) => (b < 1024 ** 2 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 ** 2).toFixed(1)} MB`)
 
@@ -125,8 +125,7 @@ function PhotoCard({ photo, onRetry, onRemove }) {
       <div className="grid min-w-0 flex-1 gap-1">
         <span className="truncate font-medium text-sm">{file.name}</span>
         <span className={cn('flex items-center gap-1.5 text-xs', status === 'error' ? 'text-destructive-foreground' : 'text-muted-foreground')} aria-live="polite">
-          {busy && <Spinner className="size-3" />}
-          {STAGE_TEXT[status]}
+          {busy ? <SkeletonSweepText>{STAGE_TEXT[status]}</SkeletonSweepText> : STAGE_TEXT[status]}
           {status === 'done' && <span className="tabular-nums">· {formatBytes(file.size)} original</span>}
         </span>
       </div>

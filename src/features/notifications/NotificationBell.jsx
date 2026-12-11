@@ -11,6 +11,7 @@ import { api } from '@/lib/api'
 import { ago } from '@/lib/format'
 import { useApi } from '@/lib/use-api'
 import { cn } from '@/lib/utils'
+import { SkeletonSweepText } from '@/components/skeleton-sweep'
 
 // "Tap leaking" + one of these.
 function describe(n) {
@@ -76,7 +77,7 @@ export function NotificationBell() {
         </div>
         {items.length === 0 ? (
           <p className="px-4 py-8 text-center text-muted-foreground text-xs">
-            {feed.loading ? 'Loading…' : "Nothing yet. You'll hear here when an issue you reported or upvoted changes."}
+            {feed.loading ? <SkeletonSweepText>Loading…</SkeletonSweepText> : "Nothing yet. You'll hear here when an issue you reported or upvoted changes."}
           </p>
         ) : (
           <ul aria-label="Notifications" className="max-h-96 overflow-y-auto p-1">

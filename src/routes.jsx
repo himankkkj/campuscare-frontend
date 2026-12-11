@@ -1,5 +1,5 @@
 import { createBrowserRouter } from 'react-router'
-import { Spinner } from '@/components/ui/spinner'
+import { AppSkeleton } from '@/features/shell/AppSkeleton'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import { AppShell } from '@/features/shell/AppShell'
 import { OpenFrame } from '@/features/shell/PublicShell'
@@ -19,11 +19,7 @@ export const router = createBrowserRouter([
   {
     errorElement: <RouteError />, // last resort, if the app shell itself breaks
     // Shown only while the very first page's chunk downloads.
-    hydrateFallbackElement: (
-      <div className="grid min-h-dvh place-items-center" aria-busy="true">
-        <Spinner className="size-6" />
-      </div>
-    ),
+    hydrateFallbackElement: <AppSkeleton />,
     children: [
       {
         path: '/login',

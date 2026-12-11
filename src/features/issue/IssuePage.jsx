@@ -17,6 +17,7 @@ import { PageNotFound } from '@/features/shell/RouteError'
 import { api } from '@/lib/api'
 import { useApi } from '@/lib/use-api'
 import { cn } from '@/lib/utils'
+import { SkeletonSweep } from '@/components/skeleton-sweep'
 
 const REASONS = [
   { id: 'spam', label: 'Spam' },
@@ -257,14 +258,14 @@ export function IssuePage() {
         <div className={cn(PAGE, 'max-w-[664px]')}>
           <div className="-mx-3 flex flex-col">
           {issue.loading && (
-            <div aria-busy="true" aria-label="Loading issue" className="flex gap-3 px-3">
+            <SkeletonSweep aria-label="Loading issue" className="flex gap-3 px-3">
               <Skeleton className="h-12 w-9 rounded-lg" />
               <div className="flex flex-1 flex-col gap-2 pt-1">
                 <Skeleton className="h-4 w-40" />
                 <Skeleton className="h-6 w-2/3" />
                 <Skeleton className="aspect-video w-full max-w-sm rounded-xl" />
               </div>
-            </div>
+            </SkeletonSweep>
           )}
 
           {issue.error?.status === 404 && (

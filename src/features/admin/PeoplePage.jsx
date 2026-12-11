@@ -32,6 +32,7 @@ import { cn } from '@/lib/utils'
 import { InviteDialog } from './InviteDialog'
 import { PersonDrawer } from './PersonDrawer'
 import { PersonAvatar, SortHeader, Segmented, StatStrip, press } from './parts'
+import { SkeletonSweep } from '@/components/skeleton-sweep'
 
 const ROLES = [
   { value: 'student', label: 'Student', description: 'Reports issues, upvotes and comments.' },
@@ -315,7 +316,7 @@ export function PeoplePage() {
 
           <div className="overflow-hidden rounded-xl border bg-card">
             {people.loading && (
-              <div aria-busy="true" aria-label="Loading people" className="divide-y">
+              <SkeletonSweep aria-label="Loading people" className="divide-y">
                 {[0, 1, 2].map((i) => (
                   <div key={i} className="flex items-center gap-3 px-4 py-3">
                     <Skeleton className="size-8 rounded-full" />
@@ -325,7 +326,7 @@ export function PeoplePage() {
                     </div>
                   </div>
                 ))}
-              </div>
+              </SkeletonSweep>
             )}
 
             {people.error && <p className="px-4 py-6 text-destructive-foreground text-sm">Couldn't load people. Check your connection and refresh.</p>}

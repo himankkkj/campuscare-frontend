@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils'
 import { FixStreak } from './FixStreak'
 import { IssuePost } from './IssuePost'
 import { categoryTone } from './status'
+import { SkeletonSweep } from '@/components/skeleton-sweep'
 
 const SORTS = [
   { id: 'hot', label: 'Hot' },
@@ -230,11 +231,11 @@ export function FeedPage({ mine = false }) {
               )}
 
               {feed.loading && (
-                <div aria-busy="true" aria-label="Loading issues" className="divide-y">
+                <SkeletonSweep aria-label="Loading issues" className="divide-y">
                   <PostSkeleton />
                   <PostSkeleton />
                   <PostSkeleton />
-                </div>
+                </SkeletonSweep>
               )}
 
               {!feed.loading && !feed.error && issues.length === 0 && (

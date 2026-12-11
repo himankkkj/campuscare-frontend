@@ -19,6 +19,7 @@ import { useApi } from '@/lib/use-api'
 import { cn } from '@/lib/utils'
 import { Segmented } from './parts'
 import { markSetup } from './SetupChecklist'
+import { SkeletonSweep } from '@/components/skeleton-sweep'
 
 const TABS = [
   { id: 'buildings', label: 'Buildings' },
@@ -384,11 +385,11 @@ export function PlacesPage() {
           />
           {places.error && <p className="text-destructive-foreground text-sm">Couldn't load the list. Check your connection and refresh.</p>}
           {!data && !places.error && (
-            <div aria-busy="true" aria-label="Loading" className="flex flex-col gap-2">
+            <SkeletonSweep aria-label="Loading" className="flex flex-col gap-2">
               {[0, 1, 2].map((i) => (
                 <Skeleton key={i} className="h-12 rounded-xl" />
               ))}
-            </div>
+            </SkeletonSweep>
           )}
           {data && tab === 'buildings' && <Buildings buildings={data.buildings} reload={places.reload} />}
           {data && tab === 'categories' && <Categories categories={data.categories} departments={departments} reload={places.reload} />}

@@ -4,9 +4,9 @@ import { Eye, LogInIcon } from 'lucide-react'
 import { Link, Outlet } from 'react-router'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { Button } from '@/components/ui/button'
-import { Spinner } from '@/components/ui/spinner'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { AppShell } from './AppShell'
+import { AppSkeleton } from '@/features/shell/AppSkeleton'
 
 export function PublicShell() {
   return (
@@ -39,9 +39,7 @@ export function OpenFrame() {
   const { loading, session, profile } = useAuth()
   if (loading) {
     return (
-      <div className="grid min-h-dvh place-items-center" aria-busy="true">
-        <Spinner className="size-6" />
-      </div>
+      <AppSkeleton />
     )
   }
   return session && profile ? <AppShell /> : <PublicShell />

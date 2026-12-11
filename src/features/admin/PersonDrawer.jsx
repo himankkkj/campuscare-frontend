@@ -10,6 +10,7 @@ import { ago } from '@/lib/format'
 import { useApi } from '@/lib/use-api'
 import { cn } from '@/lib/utils'
 import { PersonAvatar, press } from './parts'
+import { SkeletonSweep } from '@/components/skeleton-sweep'
 
 const ACTION = {
   promote: { label: 'Make admin', icon: ShieldCheckIcon, variant: 'outline' },
@@ -90,10 +91,10 @@ function Body({ person, me, actions, onAction, rolePill, statusTag }) {
                   <section className="flex flex-col gap-3">
                     <h3 className="font-medium text-muted-foreground text-xs">Activity</h3>
                     {details.loading && (
-                      <div aria-busy="true" aria-label="Loading activity" className="flex flex-col gap-3">
+                      <SkeletonSweep aria-label="Loading activity" className="flex flex-col gap-3">
                         <Skeleton className="h-5 w-3/4" />
                         <Skeleton className="h-5 w-2/3" />
-                      </div>
+                      </SkeletonSweep>
                     )}
                     {d && timeline.length === 0 && <p className="text-muted-foreground text-xs">Hasn't posted anything yet.</p>}
                     {timeline.length > 0 && (

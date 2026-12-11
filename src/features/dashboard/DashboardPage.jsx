@@ -14,6 +14,7 @@ import { useApi } from '@/lib/use-api'
 import { cn } from '@/lib/utils'
 import { BreakdownChart } from './BreakdownChart'
 import { TrendChart } from './TrendChart'
+import { SkeletonSweep } from '@/components/skeleton-sweep'
 
 const card = 'min-w-0 rounded-2xl border bg-card p-4 shadow-xs/5 md:p-5'
 
@@ -139,11 +140,11 @@ export function DashboardPage() {
           )}
 
           {dash.loading && (
-            <div aria-busy="true" aria-label="Loading dashboard" className="grid gap-3 sm:grid-cols-4">
+            <SkeletonSweep aria-label="Loading dashboard" className="grid gap-3 sm:grid-cols-4">
               {[0, 1, 2, 3].map((i) => (
                 <Skeleton key={i} className="h-24 rounded-xl" />
               ))}
-            </div>
+            </SkeletonSweep>
           )}
 
           {data && (

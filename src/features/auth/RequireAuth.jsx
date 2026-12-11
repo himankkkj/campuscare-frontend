@@ -1,8 +1,8 @@
 import { Navigate, Outlet, useLocation, useOutletContext } from 'react-router'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Spinner } from '@/components/ui/spinner'
 import { useAuth } from './AuthProvider'
+import { AppSkeleton } from '@/features/shell/AppSkeleton'
 
 // Route guard. <RequireAuth /> = any signed-in user; <RequireAuth role="admin" /> = admins only.
 export function RequireAuth({ role }) {
@@ -12,9 +12,7 @@ export function RequireAuth({ role }) {
 
   if (loading) {
     return (
-      <div className="grid min-h-dvh place-items-center" aria-busy="true">
-        <Spinner className="size-6" />
-      </div>
+      <AppSkeleton />
     )
   }
   if (!session) {
