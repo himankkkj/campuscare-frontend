@@ -2,7 +2,7 @@
 // sections (Buildings, Categories) and the account menu. `collapsed` folds it to a 56px icon rail:
 // labels fade out, every row gets a tooltip and an aria-label instead.
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
-import { ChevronDownIcon, Eye, HashIcon, PlusIcon, XIcon } from 'lucide-react'
+import { ChevronDownIcon, HashIcon, PlusIcon, XIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -13,6 +13,7 @@ import { useApi } from '@/lib/use-api'
 import { cn } from '@/lib/utils'
 import { AccountMenu } from './AccountMenu'
 import { ADMIN_NAV, NAV } from './nav'
+import { LogoMark } from '@/components/logo'
 
 const spring = { type: 'spring', stiffness: 420, damping: 36 }
 const row =
@@ -146,11 +147,9 @@ export function Sidebar({ collapsed = false, onClose }) {
       <div className="flex h-full min-h-0 flex-col whitespace-nowrap">
         <div className="flex items-center gap-1 p-2">
           <div className="flex h-11 min-w-0 flex-1 items-center gap-2.5 overflow-hidden px-1.5">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand text-brand-foreground">
-              <Eye className="size-4" strokeWidth={2.25} aria-hidden="true" />
-            </span>
+            <LogoMark className="size-7" />
             <span className={cn('flex min-w-0 flex-1 flex-col transition-opacity duration-200', collapsed && 'opacity-0')}>
-              <span className="truncate font-medium leading-tight">CampusCare</span>
+              <span className="truncate font-semibold lowercase leading-tight tracking-tight">CampusCare</span>
               <span className="flex items-center gap-1 truncate text-muted-foreground text-xs leading-tight">
                 <span className={cn('size-1.5 shrink-0 rounded-full', counts?.overdue ? 'bg-warning' : 'bg-success')} aria-hidden="true" />
                 {counts ? `${counts.open} open${counts.overdue ? ` · ${counts.overdue} overdue` : ''}` : 'KLE Tech'}

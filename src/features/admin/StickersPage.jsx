@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { floorLabel } from '@/lib/format'
 import { useApi } from '@/lib/use-api'
 import { markSetup } from './SetupChecklist'
+import { Logo } from '@/components/logo'
 
 export const reportLink = (spotId, origin = window.location.origin) => `${origin}/report?spot=${spotId}`
 
@@ -29,10 +30,7 @@ function Sticker({ building, spot }) {
       className="flex h-[66mm] break-inside-avoid flex-col items-center justify-between rounded-[4mm] border border-neutral-300 border-dashed p-[4mm] text-center text-black"
     >
       <div className="flex w-full items-center justify-between text-[8pt]">
-        <span className="flex items-center gap-[1.5mm] font-semibold">
-          <span className="size-[3mm] rounded-full bg-[#b8e62e] ring-[0.4mm] ring-black" />
-          CampusCare
-        </span>
+        <Logo className="gap-[1.5mm]" markClassName="size-[4.5mm]" />
         <span className="text-neutral-600">KLE Tech</span>
       </div>
       <p className="font-semibold text-[11pt] leading-tight">Something broken here?</p>

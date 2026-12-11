@@ -1,22 +1,20 @@
 // Frame for pages anyone may open (the campus dashboard). Signed in: the normal app shell with
 // the sidebar. Signed out: a light frame with the logo, theme, and a way to sign in.
-import { Eye, LogInIcon } from 'lucide-react'
+import { LogInIcon } from 'lucide-react'
 import { Link, Outlet } from 'react-router'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { AppShell } from './AppShell'
 import { AppSkeleton } from '@/features/shell/AppSkeleton'
+import { Logo } from '@/components/logo'
 
 export function PublicShell() {
   return (
     <div className="flex h-dvh flex-col bg-sidebar text-foreground text-sm">
       <header className="flex h-14 shrink-0 items-center gap-3 px-4">
         <Link to="/dashboard" className="flex items-center gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          <span className="flex size-7 items-center justify-center rounded-lg bg-brand text-brand-foreground">
-            <Eye className="size-4" strokeWidth={2.25} aria-hidden="true" />
-          </span>
-          <span className="font-medium">CampusCare</span>
+          <Logo markClassName="size-7" />
         </Link>
         <span className="hidden text-muted-foreground text-xs sm:inline">KLE Tech, Hubballi</span>
         <div className="ms-auto flex items-center gap-2">

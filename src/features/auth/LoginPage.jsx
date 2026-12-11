@@ -2,12 +2,12 @@
 // left, and on the right the story of what CampusCare does, so people know it before signing in.
 import { useState } from 'react'
 import { Navigate, useLocation } from 'react-router'
-import { Eye } from 'lucide-react'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { useAuth } from './AuthProvider'
 import { HowItWorks } from './HowItWorks'
+import { Logo } from '@/components/logo'
 
 // Supabase sends OAuth errors back in the URL (query or hash). Turn them into plain
 // recovery steps; keep the raw text only for "Copy error details".
@@ -81,12 +81,7 @@ export function LoginPage() {
         {/* Sign in */}
         <div className="flex flex-col px-5 py-8 sm:px-10 sm:py-10">
           <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <span className="flex size-7 items-center justify-center rounded-lg bg-brand text-brand-foreground">
-                <Eye className="size-4" strokeWidth={2.25} aria-hidden="true" />
-              </span>
-              <span className="font-semibold text-sm tracking-tight">CampusCare</span>
-            </div>
+            <Logo className="text-sm" markClassName="size-7" />
             <ThemeToggle />
           </div>
 
