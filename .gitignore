@@ -23,3 +23,8 @@ dist-ssr
 *.sln
 *.sw?
 
+
+# Local settings with real keys: never commit
+.env
+.env.*
+!.env.example
