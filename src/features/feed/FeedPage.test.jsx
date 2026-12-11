@@ -55,6 +55,23 @@ describe('FeedPage', () => {
     expect(screen.getByRole('article', { name: 'Door stuck' })).toHaveTextContent('Overdue')
   })
 
+  test('newer reports show as a pill instead of jumping into the list; tapping it loads them', async () => {
+    const user = userEvent.setup()
+    renderFeed()
+    await screen.findByRole('article', { name: 'Loose wire' })
+    expect(screen.queryByRole('button', { name: /new issue/ })).not.toBeInTheDocument()
+
+    issues = [issue({ id: 5, code: 'CC-0005', title: 'Fan broken' }), issue({ id: 4, code: 'CC-0004', title: 'Bench cracked' }), ...issues]
+    window.dispatchEvent(new Event('focus')) // coming back to the tab checks right away
+    const pill = await screen.findByRole('button', { name: '2 new issues' })
+    expect(api).toHaveBeenCalledWith('/issues?sort=new&limit=20')
+    expect(screen.queryByRole('article', { name: 'Fan broken' })).not.toBeInTheDocument() // nothing moved yet
+
+    await user.click(pill)
+    expect(await screen.findByRole('article', { name: 'Fan broken' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('button', { name: /new issue/ })).not.toBeInTheDocument())
+  })
+
   test('sort tabs refetch with the chosen order', async () => {
     renderFeed()
     await screen.findByRole('article', { name: 'Loose wire' })

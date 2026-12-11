@@ -2,9 +2,9 @@
 // with hairline sides, sticky sort tabs with a sliding underline, posts split by hairlines,
 // and on wide screens a side column with what's overdue and the campus at a glance.
 // Content stays Reddit-like: sort by hot / new / top, "Me too" votes.
-import { ClipboardListIcon, ClockAlertIcon, HashIcon, HouseIcon, PlusIcon, RefreshCwIcon } from 'lucide-react'
-import { motion, useReducedMotion } from 'motion/react'
-import { Fragment } from 'react'
+import { ArrowUpIcon, ClipboardListIcon, ClockAlertIcon, HashIcon, HouseIcon, PlusIcon, RefreshCwIcon } from 'lucide-react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -144,6 +144,57 @@ function SideColumn() {
   )
 }
 
+// Newer reports than the newest one on screen: checked every minute and when the tab comes back,
+// and offered as a pill instead of shuffling the list while someone is reading it.
+function useNewIssues(query, issues) {
+  const newest = issues?.reduce((max, i) => Math.max(max, i.id), 0)
+  const key = `${query}|${newest}`
+  const [found, setFound] = useState({ key: '', count: 0 })
+
+  useEffect(() => {
+    if (newest === undefined) return
+    const check = () => {
+      if (document.hidden) return
+      const q = new URLSearchParams(query)
+      q.set('sort', 'new')
+      q.set('limit', '20')
+      api(`/issues?${q}`)
+        .then((list) => setFound({ key, count: list.filter((i) => i.id > newest).length }))
+        .catch(() => {}) // a missed check is fine; the next one will tell
+    }
+    const timer = setInterval(check, 60_000)
+    window.addEventListener('focus', check)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('focus', check)
+    }
+  }, [query, newest, key])
+
+  return found.key === key ? found.count : 0 // stale counts (other filter, already loaded) never show
+}
+
+function NewIssuesPill({ count, onShow }) {
+  return (
+    <div className="pointer-events-none sticky top-3 z-20 flex h-0 justify-center">
+      <AnimatePresence>
+        {count > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: -12, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -12, scale: 0.95 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+          >
+            <Button size="sm" className="pointer-events-auto rounded-full shadow-lg/10" onClick={onShow}>
+              <ArrowUpIcon />
+              {count >= 20 ? '20+ new issues' : `${count} new ${count === 1 ? 'issue' : 'issues'}`}
+            </Button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
 export function FeedPage({ mine = false }) {
   const [params, setParams] = useSearchParams()
   const sort = SORTS.some((s) => s.id === params.get('sort')) ? params.get('sort') : mine ? 'new' : 'hot'
@@ -155,6 +206,12 @@ export function FeedPage({ mine = false }) {
   if (category) query.set('category', category)
   if (mine) query.set('mine', 'true')
   const feed = useApi(`/issues?${query}`, { keep: true })
+  const fresh = useNewIssues(query.toString(), feed.data)
+  const scroller = useRef(null)
+  const showNew = () => {
+    feed.reload()
+    scroller.current?.scrollTo?.({ top: 0, behavior: 'smooth' })
+  }
 
   const buildings = useApi('/lookups/locations').data
   const categories = useApi('/lookups/categories').data
@@ -209,9 +266,10 @@ export function FeedPage({ mine = false }) {
     <section aria-label={title} className="flex min-h-0 flex-1 flex-col">
       <PageHeader title={title} crumbs={building ? [{ label: 'Buildings' }] : category ? [{ label: 'Categories' }] : []} />
 
-      <div className="@container min-h-0 flex-1 overflow-y-auto">
+      <div ref={scroller} className="@container min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex max-w-[1000px] justify-center gap-6 @5xl:px-4">
           <div className="min-h-full w-full max-w-[600px] min-w-0 @2xl:border-x">
+            <NewIssuesPill count={fresh} onShow={showNew} />
             <PageTitle icon={icon} title={title} intro={intro} className="px-4 pt-6 pb-4" />
             <SortTabs sort={sort} onSort={setSort} />
 

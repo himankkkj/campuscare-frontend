@@ -12,6 +12,7 @@ import { ago } from '@/lib/format'
 import { useApi } from '@/lib/use-api'
 import { cn } from '@/lib/utils'
 import { SkeletonSweepText } from '@/components/skeleton-sweep'
+import { ElasticList } from '@/components/elastic-list'
 
 // "Tap leaking" + one of these.
 function describe(n) {
@@ -39,6 +40,9 @@ export function NotificationBell() {
       window.removeEventListener('focus', reload)
     }
   }, [reload])
+
+  // Pull to refresh: resolves when the new list is in, so the spinner knows when to stop.
+  const pull = () => api('/notifications').then((data) => feed.setData(data))
 
   const items = feed.data?.items ?? []
   const unread = feed.data?.unread ?? 0
@@ -75,12 +79,13 @@ export function NotificationBell() {
             </Button>
           )}
         </div>
+        <ElasticList label="Notifications, pull down to refresh" className="max-h-96 min-h-32" threshold={48} onRefresh={pull}>
         {items.length === 0 ? (
           <p className="px-4 py-8 text-center text-muted-foreground text-xs">
             {feed.loading ? <SkeletonSweepText>Loading…</SkeletonSweepText> : "Nothing yet. You'll hear here when an issue you reported or upvoted changes."}
           </p>
         ) : (
-          <ul aria-label="Notifications" className="max-h-96 overflow-y-auto p-1">
+          <ul aria-label="Notifications" className="p-1">
             {items.map((n) => (
               <li key={n.id}>
                 <button
@@ -104,6 +109,7 @@ export function NotificationBell() {
             ))}
           </ul>
         )}
+        </ElasticList>
       </PopoverPopup>
     </Popover>
   )

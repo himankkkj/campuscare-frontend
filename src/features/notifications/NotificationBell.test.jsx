@@ -43,6 +43,13 @@ describe('NotificationBell', () => {
     ])
   })
 
+  test('the list can be pulled down to refresh (and says so to screen readers)', async () => {
+    const user = userEvent.setup()
+    renderBell()
+    await user.click(await screen.findByRole('button', { name: /Notifications/ }))
+    expect(await screen.findByRole('region', { name: 'Notifications, pull down to refresh' })).toBeInTheDocument()
+  })
+
   test('opening one goes to the issue and marks it read', async () => {
     const user = userEvent.setup()
     renderBell()
