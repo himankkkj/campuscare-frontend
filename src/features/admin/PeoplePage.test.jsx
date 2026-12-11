@@ -118,6 +118,21 @@ describe('PeoplePage', () => {
     expect(api).toHaveBeenCalledWith('/admin/invites/warden%40gmail.com', { method: 'DELETE' })
   })
 
+  test('one address typed (or autofilled) without a comma is enough to invite; a half-typed one waits quietly', async () => {
+    const user = userEvent.setup()
+    renderPeople()
+    await screen.findByRole('table', { name: 'People' })
+    await user.click(screen.getByRole('button', { name: 'Invite admins' }))
+    const dialog = await screen.findByRole('dialog')
+    const input = within(dialog).getByLabelText('Email addresses')
+    await user.type(input, 'new@gm')
+    expect(within(dialog).getByRole('button', { name: 'Invite admin' })).toBeDisabled()
+    expect(within(dialog).queryByText(/doesn't look like an email/)).not.toBeInTheDocument() // not judged mid-typing
+    await user.type(input, 'ail.com')
+    await user.click(within(dialog).getByRole('button', { name: 'Invite admin' }))
+    expect(api).toHaveBeenCalledWith('/admin/invites', { method: 'POST', body: JSON.stringify({ emails: ['new@gmail.com'] }) })
+  })
+
   test('the invite dialog turns emails into chips, flags bad ones, and sends the good ones', async () => {
     const user = userEvent.setup()
     renderPeople()

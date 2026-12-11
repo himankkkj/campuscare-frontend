@@ -43,11 +43,16 @@ export function InviteDialog({ open, onOpenChange, admins, students, onSend }) {
     setDraft('')
   }
   const problem = (e) => (!EMAIL.test(e) ? 'format' : admins.includes(e) ? 'taken' : null)
-  const invalid = emails.filter((e) => problem(e) === 'format')
-  const taken = emails.filter((e) => problem(e) === 'taken')
-  const promote = emails.filter((e) => !problem(e) && students.includes(e))
-  const valid = emails.length - invalid.length - taken.length
-  const canSend = emails.length > 0 && valid === emails.length && !busy
+  // A complete address still in the box counts too, so typing one email and pressing Invite works.
+  // A half-typed one isn't judged until it's finished (it becomes a chip on comma, Enter or blur).
+  const typed = draft.trim().toLowerCase()
+  const typedOk = EMAIL.test(typed)
+  const all = typedOk && !emails.includes(typed) ? [...emails, typed] : emails
+  const invalid = all.filter((e) => problem(e) === 'format')
+  const taken = all.filter((e) => problem(e) === 'taken')
+  const promote = all.filter((e) => !problem(e) && students.includes(e))
+  const valid = all.length - invalid.length - taken.length
+  const canSend = all.length > 0 && valid === all.length && (!typed || typedOk) && !busy
 
   const help = invalid.length
     ? `${invalid.length === 1 ? `“${invalid[0]}” doesn't look like an email` : `${invalid.length} addresses don't look right`}. Remove or fix ${invalid.length === 1 ? 'it' : 'them'}.`
@@ -60,7 +65,8 @@ export function InviteDialog({ open, onOpenChange, admins, students, onSend }) {
   async function send() {
     setBusy(true)
     try {
-      setSent((await onSend(emails)) || 'Invites sent')
+      setSent((await onSend(all)) || 'Invites sent')
+      setDraft('')
       setEmails([])
     } catch {
       // The page already told the admin why; keep the dialog and the addresses to try again.
@@ -132,6 +138,7 @@ export function InviteDialog({ open, onOpenChange, admins, students, onSend }) {
                 ))}
                 <input
                   id="invite-emails"
+                  autoComplete="off"
                   aria-describedby="invite-help"
                   value={draft}
                   placeholder={emails.length ? 'Add another' : 'warden@kletech.ac.in'}
