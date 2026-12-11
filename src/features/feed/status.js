@@ -8,6 +8,20 @@ export const STATUS = {
   closed: { label: 'Closed', dot: 'bg-muted-foreground' },
 }
 
-// One stable colour per category, used for sidebar dots and feed chips.
-const TONES = ['bg-amber-500', 'bg-sky-500', 'bg-emerald-500', 'bg-violet-500', 'bg-rose-500', 'bg-orange-500', 'bg-teal-500']
-export const categoryTone = (id) => TONES[(id - 1) % TONES.length]
+// Category dot colours (sidebar, feed chips). Admins pick one per category; a category without
+// one keeps the colour it always had, picked by its id. The names match the database check.
+export const CATEGORY_COLORS = {
+  amber: 'bg-amber-500',
+  sky: 'bg-sky-500',
+  emerald: 'bg-emerald-500',
+  violet: 'bg-violet-500',
+  rose: 'bg-rose-500',
+  orange: 'bg-orange-500',
+  teal: 'bg-teal-500',
+  lime: 'bg-lime-500',
+  pink: 'bg-pink-500',
+  indigo: 'bg-indigo-500',
+}
+const BY_ID = ['amber', 'sky', 'emerald', 'violet', 'rose', 'orange', 'teal']
+export const categoryColor = (id, color) => color ?? BY_ID[(id - 1) % BY_ID.length]
+export const categoryTone = (id, color) => CATEGORY_COLORS[categoryColor(id, color)]

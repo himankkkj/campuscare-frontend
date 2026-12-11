@@ -1,15 +1,17 @@
 // Admin: the buildings (and the spots inside them) and the categories students pick from when they
 // report. Names are edited in place; "Remove" archives, so old issues keep their building and
 // category and a removed one can be restored. Changes show on the report form straight away.
-import { ArchiveRestoreIcon, BuildingIcon, ChevronRightIcon, MapPinnedIcon, PlusIcon, QrCodeIcon, TagIcon, Trash2Icon } from 'lucide-react'
+import { ArchiveRestoreIcon, BuildingIcon, ChevronRightIcon, MapPinnedIcon, PlusIcon, QrCodeIcon, Trash2Icon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Popover, PopoverPopup, PopoverTrigger } from '@/components/ui/popover'
 import { SimpleSelect } from '@/components/ui/simple-select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { toastManager } from '@/components/ui/toast'
+import { CATEGORY_COLORS, categoryColor } from '@/features/feed/status'
 import { PAGE, PageHeader, PageTitle } from '@/features/shell/PageHeader'
 import { api } from '@/lib/api'
 import { floorLabel } from '@/lib/format'
@@ -32,6 +34,7 @@ async function send(path, method, body, success, reload) {
     await api(path, { method, body: JSON.stringify(body) })
     toastManager.add({ type: 'success', title: success })
     reload()
+    window.dispatchEvent(new Event('cc:places-changed')) // the sidebar lists them too
     return true
   } catch (err) {
     toastManager.add({ type: 'error', title: "That didn't save", description: err.message })
@@ -49,7 +52,7 @@ function InlineName({ value, label, onSave, className }) {
         type="button"
         aria-label={`Rename ${label}`}
         onClick={() => setDraft(value)}
-        className={cn('h-8 min-w-0 cursor-text truncate rounded-md px-1.5 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring', className)}
+        className={cn('h-9 min-w-0 cursor-text sm:h-8 truncate rounded-md px-1.5 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring', className)}
       >
         {value}
       </button>
@@ -63,7 +66,6 @@ function InlineName({ value, label, onSave, className }) {
   return (
     <Input
       autoFocus
-      size="sm"
       aria-label={`New name for ${label}`}
       value={draft}
       maxLength={60}
@@ -73,7 +75,7 @@ function InlineName({ value, label, onSave, className }) {
         if (e.key === 'Enter') e.currentTarget.blur()
         if (e.key === 'Escape') setDraft(null)
       }}
-      className="h-8 min-w-0 flex-1"
+      className="min-w-0 flex-1"
     />
   )
 }
@@ -103,6 +105,41 @@ function ArchiveButton({ archived, what, name, count, onChange }) {
         onConfirm={() => onChange(true)}
       />
     </>
+  )
+}
+
+// A dot that opens the palette; picking a colour closes it. The same colours as the sidebar dots.
+function ColorPicker({ label, value, onChange }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger render={<Button type="button" size="icon-sm" variant="ghost" aria-label={`${label}: ${value}`} />}>
+        <span className={cn('size-3 rounded-full', CATEGORY_COLORS[value])} />
+      </PopoverTrigger>
+      <PopoverPopup className="w-auto p-2">
+        <div role="radiogroup" aria-label={label} className="grid grid-cols-5 gap-1">
+          {Object.entries(CATEGORY_COLORS).map(([name, tone]) => (
+            <button
+              key={name}
+              type="button"
+              role="radio"
+              aria-checked={name === value}
+              aria-label={name}
+              onClick={() => {
+                setOpen(false)
+                if (name !== value) onChange(name)
+              }}
+              className={cn(
+                'flex size-8 cursor-pointer items-center justify-center rounded-full outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',
+                name === value && 'ring-2 ring-foreground/50',
+              )}
+            >
+              <span className={cn('size-4 rounded-full', tone)} />
+            </button>
+          ))}
+        </div>
+      </PopoverPopup>
+    </Popover>
   )
 }
 
@@ -257,6 +294,8 @@ function Categories({ categories, departments, reload }) {
   const [name, setName] = useState('')
   const [severity, setSeverity] = useState('3')
   const [department, setDepartment] = useState('')
+  const used = new Set(categories.filter((c) => !c.archived).map((c) => categoryColor(c.id, c.color)))
+  const [color, setColor] = useState(() => Object.keys(CATEGORY_COLORS).find((k) => !used.has(k)) ?? 'sky')
   const deptOptions = departments.map((d) => ({ value: String(d.id), label: d.name }))
   const patch = (c, body, success) => send(`/admin/categories/${c.id}`, 'PATCH', body, success, reload)
 
@@ -266,11 +305,12 @@ function Categories({ categories, departments, reload }) {
         label="Add category"
         ready={name.trim().length >= 2 && department !== ''}
         onAdd={async () => {
-          const ok = await send('/admin/categories', 'POST', { name: name.trim(), severity: Number(severity), departmentId: Number(department) }, `${name.trim()} added`, reload)
+          const ok = await send('/admin/categories', 'POST', { name: name.trim(), severity: Number(severity), departmentId: Number(department), color }, `${name.trim()} added`, reload)
           if (ok) setName('')
         }}
         fields={
           <>
+            <ColorPicker label="Colour of the new category" value={color} onChange={setColor} />
             <Input aria-label="New category name" placeholder="e.g. Pests" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} className="min-w-40 flex-1 sm:max-w-60" />
             <SimpleSelect aria-label="Urgency of the new category" className="w-32 min-w-0" value={severity} onValueChange={setSeverity} options={SEVERITIES} />
             <SimpleSelect aria-label="Department for the new category" placeholder="Goes to…" className="w-52 min-w-0" value={department} onValueChange={setDepartment} options={deptOptions} />
@@ -283,7 +323,7 @@ function Categories({ categories, departments, reload }) {
       <ul aria-label="Categories" className="divide-y rounded-xl border bg-card">
         {categories.map((c) => (
           <li key={c.id} className={cn('flex flex-wrap items-center gap-2 p-2 ps-3', c.archived && 'opacity-70')}>
-            <TagIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <ColorPicker label={`Colour of ${c.name}`} value={categoryColor(c.id, c.color)} onChange={(v) => patch(c, { color: v }, `${c.name} is now ${v}`)} />
             <InlineName className="font-medium" value={c.name} label={c.name} onSave={(n) => patch(c, { name: n }, `Renamed to ${n}`)} />
             {c.archived && <Removed />}
             <span className="ms-auto flex flex-wrap items-center gap-2">

@@ -167,7 +167,7 @@ export function FeedPage({ mine = false }) {
     <HashIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
   ) : category ? (
     <span className="flex size-4 items-center justify-center" aria-hidden="true">
-      <span className={cn('size-2 rounded-full', categoryTone(Number(category)))} />
+      <span className={cn('size-2 rounded-full', categoryTone(Number(category), categories?.find((c) => String(c.id) === category)?.color))} />
     </span>
   ) : (
     <HouseIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />

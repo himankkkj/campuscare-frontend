@@ -29,7 +29,7 @@ export function SetupChecklist() {
   const steps = [
     { id: 'places', done: state.places, icon: MapPinnedIcon, title: 'Check buildings and categories', hint: 'Make sure every spot students report from is listed.', to: '/admin/places', cta: 'Open places' },
     { id: 'colleagues', done: colleagues, icon: UsersIcon, title: 'Invite your colleagues', hint: 'Wardens, the estate office, department staff.', to: '/admin/people', cta: 'Invite admins' },
-    { id: 'stickers', done: state.stickers, icon: QrCodeIcon, title: 'Print QR stickers', hint: 'Put one in each washroom, corridor and lab.', to: '/admin/places', cta: 'Pick a building' },
+    { id: 'stickers', done: state.stickers, icon: QrCodeIcon, title: 'Print QR stickers', hint: "On Places, click a building's QR icon, then Print. One sticker per spot.", to: '/admin/places', cta: 'Open places' },
   ]
   const left = steps.filter((s) => !s.done).length
   if (state.hidden || !people || left === 0) return null

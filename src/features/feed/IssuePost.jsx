@@ -290,7 +290,7 @@ export function IssuePost({ issue, onVote, full = false }) {
             {issue.department && issue.status !== 'open' && <span className="text-muted-foreground">· {issue.department}</span>}
           </span>
           <span className={chip}>
-            <span className={cn('size-1.5 rounded-full', categoryTone(issue.category_id))} aria-hidden="true" />
+            <span className={cn('size-1.5 rounded-full', categoryTone(issue.category_id, issue.category_color))} aria-hidden="true" />
             {issue.category}
           </span>
         </div>

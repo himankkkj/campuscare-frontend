@@ -129,6 +129,12 @@ export function Sidebar({ collapsed = false, onClose }) {
     reloadKinds()
     reloadTally()
   }, [pathname, seen, reloadLocations, reloadKinds, reloadTally])
+  // An admin changed a building or category on the Places page: show it now, not on the next page.
+  useEffect(() => {
+    const refresh = () => (reloadLocations(), reloadKinds())
+    window.addEventListener('cc:places-changed', refresh)
+    return () => window.removeEventListener('cc:places-changed', refresh)
+  }, [reloadLocations, reloadKinds])
   const buildings = locations.data ?? []
   const categories = kinds.data ?? []
   const counts = tally.data
@@ -220,7 +226,7 @@ export function Sidebar({ collapsed = false, onClose }) {
                   onNavigate={onClose}
                   icon={
                     <span className="relative flex size-4 shrink-0 items-center justify-center" aria-hidden="true">
-                      <span className={cn('size-2 rounded-full', categoryTone(c.id))} />
+                      <span className={cn('size-2 rounded-full', categoryTone(c.id, c.color))} />
                     </span>
                   }
                 />

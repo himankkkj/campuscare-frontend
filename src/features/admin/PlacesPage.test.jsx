@@ -123,7 +123,7 @@ describe('PlacesPage', () => {
     await pick(user, screen.getByRole('combobox', { name: 'Urgency of the new category' }), 'Urgency 6')
     await pick(user, screen.getByRole('combobox', { name: 'Department for the new category' }), 'Plumbing')
     await user.click(screen.getByRole('button', { name: 'Add category' }))
-    expect(sent('/admin/categories')).toEqual([['POST', { name: 'Pests', severity: 6, departmentId: 2 }]])
+    expect(sent('/admin/categories')).toEqual([['POST', { name: 'Pests', severity: 6, departmentId: 2, color: 'amber' }]]) // first colour not in use
 
     await pick(user, screen.getByRole('combobox', { name: 'Urgency of Electrical' }), 'Urgency 9')
     await pick(user, screen.getByRole('combobox', { name: 'Department for Electrical' }), 'Plumbing')
@@ -132,5 +132,10 @@ describe('PlacesPage', () => {
       ['PATCH', { departmentId: 2 }],
     ])
     expect(toastManager.add).toHaveBeenCalledWith({ type: 'success', title: 'Electrical now goes to Plumbing' })
+
+    // Its dot colour: open the palette, pick one.
+    await user.click(screen.getByRole('button', { name: 'Colour of Electrical: rose' }))
+    await user.click(within(await screen.findByRole('radiogroup', { name: 'Colour of Electrical' })).getByRole('radio', { name: 'indigo' }))
+    expect(sent('/admin/categories/5').at(-1)).toEqual(['PATCH', { color: 'indigo' }])
   })
 })
