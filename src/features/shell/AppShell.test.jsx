@@ -60,6 +60,14 @@ describe('AppShell + Sidebar', () => {
     expect(await screen.findByText('5 open · 1 overdue')).toBeInTheDocument()
   })
 
+  test('counts refresh when you move to another page (a report you just posted shows up)', async () => {
+    renderShell(student)
+    expect(await screen.findByText('5 open · 1 overdue')).toBeInTheDocument()
+    api.mockImplementation((path) => Promise.resolve(path === '/issues/counts' ? { ...RESPONSES[path], open: 6 } : RESPONSES[path]))
+    await userEvent.click(within(sidebar().parentElement).getByRole('link', { name: 'Report an issue' }))
+    expect(await screen.findByText('6 open · 1 overdue')).toBeInTheDocument()
+  })
+
   test('students do not see admin links; admins do', () => {
     renderShell(student)
     expect(screen.queryByRole('link', { name: /Priority queue/ })).not.toBeInTheDocument()

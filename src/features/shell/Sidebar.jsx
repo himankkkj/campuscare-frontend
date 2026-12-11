@@ -3,7 +3,7 @@
 // labels fade out, every row gets a tooltip and an aria-label instead.
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { ChevronDownIcon, Eye, HashIcon, PlusIcon, XIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipPopup, TooltipTrigger } from '@/components/ui/tooltip'
@@ -114,9 +114,24 @@ export function Sidebar({ collapsed = false, onClose }) {
   const { profile } = useAuth()
   const { pathname } = useLocation()
   const [params] = useSearchParams()
-  const buildings = useApi('/lookups/locations').data ?? []
-  const categories = useApi('/lookups/categories').data ?? []
-  const counts = useApi('/issues/counts').data
+  // Fresh on every page change: a new report changes the counts, an admin may add a building.
+  const locations = useApi('/lookups/locations', { keep: true })
+  const kinds = useApi('/lookups/categories', { keep: true })
+  const tally = useApi('/issues/counts', { keep: true })
+  const { reload: reloadLocations } = locations
+  const { reload: reloadKinds } = kinds
+  const { reload: reloadTally } = tally
+  const [seen, setSeen] = useState(pathname)
+  useEffect(() => {
+    if (pathname === seen) return
+    setSeen(pathname)
+    reloadLocations()
+    reloadKinds()
+    reloadTally()
+  }, [pathname, seen, reloadLocations, reloadKinds, reloadTally])
+  const buildings = locations.data ?? []
+  const categories = kinds.data ?? []
+  const counts = tally.data
   const filtered = params.has('building') || params.has('category')
   const views = profile.role === 'admin' ? [...NAV, ...ADMIN_NAV] : NAV
 
