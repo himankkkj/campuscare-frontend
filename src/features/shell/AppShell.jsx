@@ -19,12 +19,15 @@ function TabLink({ to, label, icon: Icon, end }) {
       end={end}
       className={({ isActive }) =>
         cn(
-          'flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+          'flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
           isActive ? 'font-medium text-foreground' : 'text-muted-foreground',
         )
       }
     >
-      <Icon className="size-5" aria-hidden="true" />
+      {/* Same height as the Report circle, so every label sits on one line */}
+      <span className="flex size-9 items-center justify-center">
+        <Icon className="size-6" aria-hidden="true" strokeWidth={1.75} />
+      </span>
       {label}
     </NavLink>
   )
@@ -94,16 +97,23 @@ export function AppShell() {
         className="fixed inset-x-0 bottom-0 z-10 flex border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
       >
         <TabLink {...NAV[0]} label={NAV[0].short} />
+        <TabLink {...NAV[1]} />
+        {/* Report sits in the middle and stands out by its button; its label greys out like the rest
+            unless you're on the Report page, so only one tab ever looks selected. */}
         <NavLink
           to="/report"
-          className="flex min-h-14 flex-1 flex-col items-center justify-center gap-1 font-medium text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+          className={({ isActive }) =>
+            cn(
+              'flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+              isActive ? 'font-medium text-foreground' : 'text-muted-foreground',
+            )
+          }
         >
-          <span className="flex size-7 items-center justify-center rounded-full bg-brand text-brand-foreground">
-            <PlusIcon className="size-4" aria-hidden="true" />
+          <span className="flex size-9 items-center justify-center rounded-full bg-brand text-brand-foreground shadow-sm">
+            <PlusIcon className="size-5" aria-hidden="true" strokeWidth={2.25} />
           </span>
           Report
         </NavLink>
-        <TabLink {...NAV[1]} />
         <TabLink {...NAV[2]} label={NAV[2].short} />
         {profile.role === 'admin' && <TabLink {...ADMIN_NAV[0]} label={ADMIN_NAV[0].short} />}
       </nav>
