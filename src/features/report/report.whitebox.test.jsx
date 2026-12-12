@@ -139,7 +139,7 @@ describe('ReportPage: white-box', () => {
     const user = userEvent.setup()
     const pending = {}
     uploadIssuePhoto.mockImplementation(
-      (file, userId, onStage) =>
+      (file, onStage) =>
         new Promise((resolve) => {
           pending[file.name] = { resolve, onStage }
         }),

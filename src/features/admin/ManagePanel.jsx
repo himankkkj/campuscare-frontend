@@ -9,7 +9,6 @@ import { Input } from '@/components/ui/input'
 import { SimpleSelect } from '@/components/ui/simple-select'
 import { Sheet, SheetPopup } from '@/components/ui/sheet'
 import { toastManager } from '@/components/ui/toast'
-import { useAuth } from '@/features/auth/AuthProvider'
 import { STATUS } from '@/features/feed/status'
 import { PhotoTray } from '@/features/report/PhotoTray'
 import { uploadIssuePhoto } from '@/features/report/photo'
@@ -29,7 +28,6 @@ function Section({ title, children }) {
 }
 
 export function ManagePanel({ issue, onClose, onChanged }) {
-  const { profile } = useAuth()
   const departments = useApi('/lookups/departments').data ?? []
   const [confirm, setConfirm] = useState(null) // 'remove' | 'ban' | 'merge'
   const [mergeCode, setMergeCode] = useState('')
@@ -53,7 +51,7 @@ export function ManagePanel({ issue, onClose, onChanged }) {
   async function addFixPhoto(file) {
     setPhoto({ file, status: 'compressing' })
     try {
-      const path = await uploadIssuePhoto(file, profile.id, (s) => setPhoto({ file, status: s }))
+      const path = await uploadIssuePhoto(file, (s) => setPhoto({ file, status: s }))
       await run(() => api(`/admin/issues/${issue.id}/photos`, { method: 'POST', body: JSON.stringify({ path }) }), 'Fix photo added')
       setPhoto({ file, status: 'done' })
     } catch {

@@ -15,7 +15,6 @@ import { Input } from '@/components/ui/input'
 import { SimpleSelect } from '@/components/ui/simple-select'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import { useAuth } from '@/features/auth/AuthProvider'
 import { PageHeader, PageTitle } from '@/features/shell/PageHeader'
 import { api } from '@/lib/api'
 import { floorLabel, timeAgo } from '@/lib/format'
@@ -171,7 +170,6 @@ function Success({ created, onAnother }) {
 }
 
 export function ReportPage() {
-  const { profile } = useAuth()
   const reduce = useReducedMotion()
   const uid = useId()
   const [step, setStep] = useState(0)
@@ -225,7 +223,7 @@ export function ReportPage() {
   // --- photo: uploads in the background as soon as it's picked -----------------------
   function startUpload(file) {
     setPhoto({ file, status: 'compressing' })
-    const promise = uploadIssuePhoto(file, profile.id, (stage) =>
+    const promise = uploadIssuePhoto(file, (stage) =>
       setPhoto((p) => (p?.file === file ? { ...p, status: stage } : p)),
     )
     upload.current = { file, promise }

@@ -163,22 +163,22 @@ describe('priority queue: white-box', () => {
   // ManagePanel addFixPhoto: success (stages, then POST the path), failure (error), Retry, Remove
   test('panel: the fix photo uploads, a failure can be retried, and it can be removed', async () => {
     const user = userEvent.setup()
-    uploadIssuePhoto.mockImplementationOnce(async (file, userId, onStage) => {
+    uploadIssuePhoto.mockImplementationOnce(async (file, onStage) => {
       onStage('uploading')
-      return `${userId}/fix.webp`
+      return 'aaaaaaaa-1111-4a2b-9c3d-111111111111/eeeeeeee-5555-4a2b-9c3d-555555555555.webp'
     })
     await renderQueue()
     const panel = await openPanel(user, 'Wire sparking')
     const file = new File(['x'], 'fixed.jpg', { type: 'image/jpeg' })
     await user.upload(within(panel).getByLabelText('Photo'), file)
-    await waitFor(() => expect(api).toHaveBeenCalledWith('/admin/issues/1/photos', { method: 'POST', body: JSON.stringify({ path: 'admin-1/fix.webp' }) }))
+    await waitFor(() => expect(api).toHaveBeenCalledWith('/admin/issues/1/photos', { method: 'POST', body: JSON.stringify({ path: 'aaaaaaaa-1111-4a2b-9c3d-111111111111/eeeeeeee-5555-4a2b-9c3d-555555555555.webp' }) }))
     expect(await within(panel).findByText('Uploaded')).toBeInTheDocument()
     await user.click(within(panel).getByRole('button', { name: 'Remove fixed.jpg' }))
 
     uploadIssuePhoto.mockRejectedValueOnce(new Error("The photo didn't upload"))
     await user.upload(within(panel).getByLabelText('Photo'), file)
     expect(await within(panel).findByText('Upload failed. Check your connection.')).toBeInTheDocument()
-    uploadIssuePhoto.mockResolvedValueOnce('admin-1/fix2.webp')
+    uploadIssuePhoto.mockResolvedValueOnce('ffffffff-6666-4a2b-9c3d-666666666666/99999999-7777-4a2b-9c3d-777777777777.webp')
     await user.click(within(panel).getByRole('button', { name: 'Retry uploading fixed.jpg' }))
     await waitFor(() => expect(uploadIssuePhoto).toHaveBeenCalledTimes(3))
   })

@@ -177,28 +177,28 @@ describe('ReportPage (step flow)', () => {
 
   test('the photo uploads in the background and its path is posted', async () => {
     const user = userEvent.setup()
-    uploadIssuePhoto.mockImplementation(async (file, userId, onStage) => {
+    uploadIssuePhoto.mockImplementation(async (file, onStage) => {
       onStage('compressing')
       onStage('uploading')
-      return 'user-1/abc.webp'
+      return 'aaaaaaaa-1111-4a2b-9c3d-111111111111/bbbbbbbb-2222-4a2b-9c3d-222222222222.webp'
     })
     renderReport()
     await fillWhere(user, 'Electrical')
     await next(user)
     await user.upload(await screen.findByLabelText('Photo'), new File(['x'], 'tap.jpg', { type: 'image/jpeg' }))
     expect(await screen.findByText('Uploaded')).toBeInTheDocument()
-    expect(uploadIssuePhoto).toHaveBeenCalledWith(expect.any(File), 'user-1', expect.any(Function))
+    expect(uploadIssuePhoto).toHaveBeenCalledWith(expect.any(File), expect.any(Function))
     await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Loose wire')
     await next(user)
     await user.click(await screen.findByRole('button', { name: 'Post issue' }))
     await screen.findByRole('heading', { name: 'Posted CC-0154' })
     const [, opts] = api.mock.calls.find(([path, o]) => path === '/issues' && o?.method === 'POST')
-    expect(JSON.parse(opts.body).photoPath).toBe('user-1/abc.webp')
+    expect(JSON.parse(opts.body).photoPath).toBe('aaaaaaaa-1111-4a2b-9c3d-111111111111/bbbbbbbb-2222-4a2b-9c3d-222222222222.webp')
   })
 
   test('a failed photo upload offers Retry, and blocks posting until fixed', async () => {
     const user = userEvent.setup()
-    uploadIssuePhoto.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce('user-1/ok.webp')
+    uploadIssuePhoto.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce('cccccccc-3333-4a2b-9c3d-333333333333/dddddddd-4444-4a2b-9c3d-444444444444.webp')
     renderReport()
     await fillWhere(user, 'Electrical')
     await next(user)
