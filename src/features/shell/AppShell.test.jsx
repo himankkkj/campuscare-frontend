@@ -83,6 +83,7 @@ describe('AppShell + Sidebar', () => {
     document.body.innerHTML = ''
     renderShell({ ...student, role: 'admin', student: null })
     expect(within(sidebar()).getByRole('link', { name: /Priority queue/ })).toBeInTheDocument()
+    expect(within(sidebar()).queryByRole('link', { name: /My issues/ })).not.toBeInTheDocument()
   })
 
   test('Report an issue opens the report page', async () => {

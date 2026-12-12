@@ -140,7 +140,8 @@ export function Sidebar({ collapsed = false, onClose }) {
   const categories = kinds.data ?? []
   const counts = tally.data
   const filtered = params.has('building') || params.has('category')
-  const views = profile.role === 'admin' ? [...NAV, ...ADMIN_NAV] : NAV
+  // Admins see every issue in the feed and queue, so My issues is a student-only view.
+  const views = profile.role === 'admin' ? [...NAV.filter((v) => v.to !== '/my-issues'), ...ADMIN_NAV] : NAV
 
   return (
     <LayoutGroup id="sidebar">
