@@ -54,6 +54,8 @@ function SortTabs({ sort, onSort }) {
               {on && (
                 <motion.span
                   layoutId="feed-sort"
+                  // Only slide when the tab changes; otherwise it chases every page shift (e.g. pull-to-refresh)
+                  layoutDependency={sort}
                   transition={reduce ? { duration: 0 } : spring}
                   className="absolute bottom-0 left-1/2 h-[3px] w-12 -translate-x-1/2 rounded-full bg-foreground"
                 />
