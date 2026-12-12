@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { api } from '@/lib/api'
+import { clearApiCache } from '@/lib/use-api'
 import { supabase } from '@/lib/supabase'
 
 const AuthContext = createContext(null)
@@ -17,6 +18,7 @@ export function AuthProvider({ children }) {
   // Load our own profile (role, batch, branch) once per signed-in user.
   const userId = session?.user.id
   useEffect(() => {
+    clearApiCache() // new user (or signed out): drop the last person's remembered pages
     if (!userId) return
     let cancelled = false
     api('/auth/me')

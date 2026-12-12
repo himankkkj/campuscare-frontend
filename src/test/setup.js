@@ -3,6 +3,9 @@ import { cleanup } from '@testing-library/react'
 import { afterEach } from 'vitest'
 
 afterEach(cleanup)
+// Each test starts with no remembered pages. Imported here, not at the top, so it is the copy that
+// sees the test file's mocked api (a top-level import would load the real one first).
+afterEach(async () => (await import('@/lib/use-api')).clearApiCache())
 
 // jsdom lacks these browser APIs; motion (Ollie's animations) needs them.
 window.matchMedia ??= (query) => ({

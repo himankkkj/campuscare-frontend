@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { api } from './api'
-import { useApi } from './use-api'
+import { clearApiCache, useApi } from './use-api'
 
 vi.mock('./api', () => ({ api: vi.fn() }))
 
@@ -13,6 +13,27 @@ beforeEach(() => {
 })
 
 describe('useApi', () => {
+  test('coming back to a page shows its last data at once, then refreshes it quietly', async () => {
+    const first = renderHook(() => useApi('/a'))
+    await act(() => pending['/a'].resolve([1]))
+    first.unmount() // left the page
+
+    const again = renderHook(() => useApi('/a'))
+    expect(again.result.current).toMatchObject({ loading: false, data: [1] }) // no skeleton
+    expect(api).toHaveBeenCalledTimes(2) // still asks the server
+    await act(() => pending['/a'].resolve([1, 2]))
+    expect(again.result.current.data).toEqual([1, 2])
+  })
+
+  test('after the user changes, nothing remembered is shown', async () => {
+    const first = renderHook(() => useApi('/a'))
+    await act(() => pending['/a'].resolve(['secret']))
+    first.unmount()
+    clearApiCache() // what AuthProvider does on sign-out or account switch
+    const next = renderHook(() => useApi('/a'))
+    expect(next.result.current).toMatchObject({ loading: true, data: undefined })
+  })
+
   test('loads, then holds the data', async () => {
     const { result } = renderHook(() => useApi('/a'))
     expect(result.current).toMatchObject({ loading: true, data: undefined })
