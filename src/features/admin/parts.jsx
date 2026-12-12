@@ -57,6 +57,7 @@ export function Segmented({ label, tabs, value, onChange }) {
         value={value}
         onValueChange={onChange}
         className="shrink-0"
+        touchDrag={false}
         options={tabs.map((t) => ({ value: t.id, label: <Short short={t.short} label={t.label} />, count: t.count }))}
       />
     </div>

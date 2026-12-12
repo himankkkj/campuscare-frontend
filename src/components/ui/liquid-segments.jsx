@@ -12,6 +12,8 @@ export function LiquidSegments({
   onValueChange,
   size = 'default',
   fullWidth = false,
+  // false inside a sideways scroller: a finger swipe scrolls the row instead of dragging the pill
+  touchDrag = true,
   className,
   'aria-label': ariaLabel = 'Options',
 }) {
@@ -72,6 +74,7 @@ export function LiquidSegments({
 
   const onPointerDown = (event) => {
     if (event.button !== 0) return
+    if (!touchDrag && event.pointerType === 'touch') return
     suppressClick.current = false
     drag.current = { startX: event.clientX, moved: false }
   }
@@ -179,7 +182,8 @@ export function LiquidSegments({
     <div
       aria-label={ariaLabel}
       className={cn(
-        'relative isolate inline-flex touch-pan-y select-none rounded-full bg-muted p-1',
+        'relative isolate inline-flex select-none rounded-full bg-muted p-1',
+        touchDrag && 'touch-pan-y',
         fullWidth && '@container flex w-full',
         className,
       )}
