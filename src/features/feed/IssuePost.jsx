@@ -87,14 +87,19 @@ function RollingCount({ value, up, reduce }) {
   )
 }
 
-export function VoteButton({ voted, upvotes, onVote, title }) {
+export function VoteButton({ voted, upvotes, onVote, title, mine = false }) {
   const reduce = useReducedMotion()
   const [bursts, setBursts] = useState(0)
+  // Your own report: the count shows but you can't add a vote (the API refuses too).
+  // An old self-vote from before this rule can still be removed.
+  const own = mine && !voted
   return (
     <button
       type="button"
-      aria-pressed={voted}
-      aria-label={`${voted ? 'Remove your vote from' : 'Me too: upvote'} "${title}", ${upvotes} ${upvotes === 1 ? 'vote' : 'votes'}`}
+      aria-pressed={own ? undefined : voted}
+      disabled={own}
+      title={own ? "You can't upvote your own report" : undefined}
+      aria-label={`${own ? 'Your report' : voted ? 'Remove your vote from' : 'Me too: upvote'} "${title}", ${upvotes} ${upvotes === 1 ? 'vote' : 'votes'}`}
       onClick={() => {
         if (!voted && !reduce) setBursts((n) => n + 1)
         onVote()
@@ -102,6 +107,7 @@ export function VoteButton({ voted, upvotes, onVote, title }) {
       className={cn(
         'relative z-10 inline-flex h-8 cursor-pointer select-none items-center gap-1.5 rounded-full px-2 text-xs outline-none transition-[color,background-color,scale] duration-150 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.96] [@media(hover:hover)]:hover:bg-brand/12 [@media(hover:hover)]:hover:text-brand-ink',
         voted && 'font-medium text-brand-ink',
+        own && 'cursor-default text-muted-foreground active:scale-100 [@media(hover:hover)]:hover:bg-transparent [@media(hover:hover)]:hover:text-muted-foreground',
       )}
     >
       <span className="relative grid size-[18px] place-items-center">
@@ -244,7 +250,8 @@ export function IssuePost({ issue, onVote, full = false }) {
         </div>
 
         {full ? (
-          <h2 className="text-pretty font-semibold text-lg leading-7 [overflow-wrap:anywhere]">{issue.title}</h2>
+          // full = the issue's own page, where the title is the page's main heading
+          <h1 className="text-pretty font-semibold text-lg leading-7 [overflow-wrap:anywhere]">{issue.title}</h1>
         ) : (
           <Link
             to={`/issues/${issue.id}`}
@@ -314,7 +321,7 @@ export function IssuePost({ issue, onVote, full = false }) {
               <span className="tabular-nums">{issue.comments ?? 0}</span>
             </Link>
           )}
-          <VoteButton voted={issue.voted} upvotes={issue.upvotes} onVote={onVote} title={issue.title} />
+          <VoteButton voted={issue.voted} upvotes={issue.upvotes} onVote={onVote} title={issue.title} mine={issue.mine} />
           <ShareButton issue={issue} />
         </div>
       </div>

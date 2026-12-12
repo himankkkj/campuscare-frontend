@@ -46,7 +46,7 @@ describe('IssuePage', () => {
 
   test('shows the full issue, landmark, photo and status history', async () => {
     renderIssue()
-    expect(await screen.findByRole('heading', { level: 2, name: 'Tap leak' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tap leak' })).toBeInTheDocument()
     expect(screen.getByText(/near the sinks/)).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Photo of: Tap leak' })).toHaveAttribute('src', 'https://example.test/tap.webp')
     const history = screen.getByRole('region', { name: 'Status history' })
@@ -99,7 +99,7 @@ describe('IssuePage', () => {
   test('you cannot flag your own post', async () => {
     issue.mine = true
     renderIssue()
-    await screen.findByRole('heading', { level: 2, name: 'Tap leak' })
+    await screen.findByRole('heading', { level: 1, name: 'Tap leak' })
     expect(screen.queryByRole('button', { name: /Flag/ })).not.toBeInTheDocument()
   })
 
@@ -117,7 +117,7 @@ describe('IssuePage', () => {
 
     test('the reporter is asked, with the auto-close date; others are not', async () => {
       renderIssue()
-      await screen.findByRole('heading', { level: 2, name: 'Tap leak' })
+      await screen.findByRole('heading', { level: 1, name: 'Tap leak' })
       expect(screen.queryByRole('region', { name: 'Is it fixed?' })).not.toBeInTheDocument()
       issue.mine = true
       document.body.innerHTML = ''

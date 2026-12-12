@@ -25,10 +25,23 @@ describe('IssuePost: white-box', () => {
     expect(screen.getByText('Open')).toBeInTheDocument()
   })
 
+  // mine: you can't upvote your own report; an old self-vote can still be removed
+  test('your own report: the vote button is off, unless you voted before the rule', async () => {
+    const onVote = vi.fn()
+    renderPost({ mine: true }, { onVote })
+    const own = screen.getByRole('button', { name: 'Your report "Tap leak", 1 vote' })
+    expect(own).toBeDisabled()
+    await userEvent.click(own)
+    expect(onVote).not.toHaveBeenCalled()
+    document.body.innerHTML = ''
+    renderPost({ mine: true, voted: true })
+    expect(screen.getByRole('button', { name: 'Remove your vote from "Tap leak", 1 vote' })).toBeEnabled()
+  })
+
   // full: heading instead of link, landmark shown, no comment link, no line clamp
   test('the detail variant: a heading, the landmark, and no comment shortcut', () => {
     renderPost({}, { full: true })
-    expect(screen.getByRole('heading', { level: 2, name: 'Tap leak' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Tap leak' })).toBeInTheDocument()
     expect(screen.getByText(/near the sinks/)).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Comment on/ })).not.toBeInTheDocument()
   })
