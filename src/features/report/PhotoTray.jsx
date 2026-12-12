@@ -54,7 +54,7 @@ export function PhotoTray({ photo, onPick, onRetry, onRemove, error }) {
           onDragOver={(e) => onDrag(e, 'over')}
           onDrop={(e) => onDrag(e, 'drop')}
           className={cn(
-            'relative flex cursor-pointer flex-col items-center gap-2 overflow-hidden rounded-2xl border-2 border-dashed bg-card px-6 py-7 text-center outline-none transition-[border-color,background-color] duration-200 has-focus-visible:ring-2 has-focus-visible:ring-ring',
+            'relative flex cursor-pointer flex-col items-center gap-2 overflow-hidden rounded-2xl border-2 border-dashed bg-card px-6 py-7 text-center max-md:flex-row max-md:gap-3 max-md:px-4 max-md:py-3 max-md:text-left outline-none transition-[border-color,background-color] duration-200 has-focus-visible:ring-2 has-focus-visible:ring-ring',
             dragging ? 'border-primary bg-accent' : 'border-border hover:border-ring/60',
           )}
         >
@@ -62,20 +62,26 @@ export function PhotoTray({ photo, onPick, onRetry, onRemove, error }) {
             animate={dragging && !reduce ? { y: [-2, -8, -2], scale: 1.08 } : { y: 0, scale: 1 }}
             transition={dragging ? { y: { repeat: Infinity, duration: 1.1, ease: 'easeInOut' } } : { type: 'spring', stiffness: 300, damping: 18 }}
             className={cn(
-              'flex size-11 items-center justify-center rounded-full transition-colors duration-200 [&_svg]:size-5',
+              'flex size-11 shrink-0 items-center justify-center rounded-full transition-colors duration-200 [&_svg]:size-5',
               dragging ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
             )}
           >
             <CloudUploadIcon aria-hidden="true" />
           </motion.span>
+          <span className="flex flex-col items-center gap-2 max-md:items-start max-md:gap-0.5">
           <span className="font-medium text-sm">
             {dragging ? 'Let go to add it' : (
               <>
-                Drop a photo here or <span className="underline underline-offset-4">browse</span>
+                {/* Phones can't drag and drop: offer the camera instead */}
+                <span className="pointer-coarse:hidden">
+                  Drop a photo here or <span className="underline underline-offset-4">browse</span>
+                </span>
+                <span className="hidden pointer-coarse:inline">Take a photo or choose one</span>
               </>
             )}
           </span>
-          <span className="text-muted-foreground text-xs">Take one or pick from your gallery · up to {MAX_PHOTO_INPUT / 1024 ** 2} MB</span>
+          <span className="text-muted-foreground text-xs">From your camera or gallery · up to {MAX_PHOTO_INPUT / 1024 ** 2} MB</span>
+          </span>
           <input
             id={inputId}
             type="file"

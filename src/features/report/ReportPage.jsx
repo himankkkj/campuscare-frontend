@@ -146,7 +146,7 @@ function Summary({ rows, onEdit }) {
 
 function Success({ created, onAnother }) {
   return (
-    <div className="grid justify-items-center gap-4 p-6 text-center">
+    <div className="grid justify-items-center gap-4 py-6 text-center md:p-6">
       <motion.span
         initial={{ scale: 0.6, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
@@ -340,10 +340,12 @@ export function ReportPage() {
       <PageHeader title="Report an issue" />
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-xl flex-col px-4 py-6 md:py-8">
-          <PageTitle title="Report an issue" intro="Three quick steps. Everyone on campus will see it." className="mb-5" />
-          <div className="w-full overflow-hidden rounded-2xl border bg-card shadow-xs/5">
-            <div className="border-b px-6 pt-5 pb-4">
+        <div className="mx-auto flex w-full max-w-xl flex-col px-4 py-4 md:py-8">
+          {/* Phones: the top bar already names the page, so the big title is for screen readers only */}
+          <PageTitle title="Report an issue" intro="Three quick steps. Everyone on campus will see it." className="mb-5 max-md:sr-only" />
+          {/* Card frame on wider screens only: on phones the form uses the full width */}
+          <div className="w-full overflow-hidden md:rounded-2xl md:border md:bg-card md:shadow-xs/5">
+            <div className="border-b pt-1 pb-4 md:px-6 md:pt-5">
               <StepIndicator steps={STEPS} current={created ? STEPS.length : step} />
             </div>
 
@@ -368,7 +370,7 @@ export function ReportPage() {
                     {created ? (
                       <Success created={created} onAnother={reportAnother} />
                     ) : (
-                      <form noValidate onSubmit={submit} className="grid gap-5 p-6">
+                      <form noValidate onSubmit={submit} className="grid gap-4 py-4 md:gap-5 md:p-6">
                         {step === 0 && (
                           <>
                             <Heading sub="Pick the exact spot so the right team can find it.">Where is the problem?</Heading>
