@@ -8,7 +8,7 @@ export const NAV = [
 ]
 
 export const ADMIN_NAV = [
-  { to: '/admin', label: 'Priority queue', short: 'Queue', icon: ListOrderedIcon },
+  { to: '/admin', label: 'Priority queue', short: 'Queue', icon: ListOrderedIcon, end: true },
   { to: '/admin/people', label: 'People', short: 'People', icon: UsersIcon },
   { to: '/admin/places', label: 'Places & categories', short: 'Places', icon: MapPinnedIcon },
 ]

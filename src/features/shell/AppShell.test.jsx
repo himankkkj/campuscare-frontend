@@ -68,6 +68,15 @@ describe('AppShell + Sidebar', () => {
     expect(await screen.findByText('6 open · 1 overdue')).toBeInTheDocument()
   })
 
+  test('phone tab bar: students get My issues, admins get Queue and People instead', () => {
+    const tabs = () => within(screen.getByRole('navigation', { name: 'Primary' })).getAllByRole('link').map((l) => l.textContent)
+    renderShell(student)
+    expect(tabs()).toEqual(['Feed', 'My issues', 'Report', 'Dashboard'])
+    document.body.innerHTML = ''
+    renderShell({ ...student, role: 'admin', student: null })
+    expect(tabs()).toEqual(['Feed', 'Queue', 'Report', 'Dashboard', 'People'])
+  })
+
   test('students do not see admin links; admins do', () => {
     renderShell(student)
     expect(screen.queryByRole('link', { name: /Priority queue/ })).not.toBeInTheDocument()

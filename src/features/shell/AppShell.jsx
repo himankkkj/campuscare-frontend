@@ -44,6 +44,7 @@ const readCollapsed = () => {
 
 export function AppShell() {
   const { profile } = useAuth()
+  const isAdmin = profile.role === 'admin'
   const [drawer, setDrawer] = useState(false)
   const navigation = useNavigation()
   const [collapsed, setCollapsed] = useState(readCollapsed)
@@ -97,7 +98,8 @@ export function AppShell() {
         className="fixed inset-x-0 bottom-0 z-10 flex border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
       >
         <TabLink {...NAV[0]} label={NAV[0].short} />
-        <TabLink {...NAV[1]} />
+        {/* Admins work from the queue, so it takes My issues' spot (still in the menu). */}
+        {isAdmin ? <TabLink {...ADMIN_NAV[0]} label={ADMIN_NAV[0].short} /> : <TabLink {...NAV[1]} />}
         {/* Report sits in the middle and stands out by its button; its label greys out like the rest
             unless you're on the Report page, so only one tab ever looks selected. */}
         <NavLink
@@ -115,7 +117,7 @@ export function AppShell() {
           Report
         </NavLink>
         <TabLink {...NAV[2]} label={NAV[2].short} />
-        {profile.role === 'admin' && <TabLink {...ADMIN_NAV[0]} label={ADMIN_NAV[0].short} />}
+        {isAdmin && <TabLink {...ADMIN_NAV[1]} label={ADMIN_NAV[1].short} />}
       </nav>
         </div>
       </TooltipProvider>
