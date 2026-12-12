@@ -13,6 +13,7 @@ import { PageHeader, PageTitle } from '@/features/shell/PageHeader'
 import { api } from '@/lib/api'
 import { dayLabel, timeAgo } from '@/lib/format'
 import { useApi } from '@/lib/use-api'
+import { usePullToRefresh } from '@/lib/use-pull-to-refresh'
 import { cn } from '@/lib/utils'
 import { FixStreak } from './FixStreak'
 import { IssuePost } from './IssuePost'
@@ -212,6 +213,8 @@ export function FeedPage({ mine = false }) {
     feed.reload()
     scroller.current?.scrollTo?.({ top: 0, behavior: 'smooth' })
   }
+  const path = `/issues?${query}`
+  const ptr = usePullToRefresh(scroller, () => api(path).then((data) => feed.setData(data)))
 
   const buildings = useApi('/lookups/locations').data
   const categories = useApi('/lookups/categories').data
@@ -267,6 +270,21 @@ export function FeedPage({ mine = false }) {
       <PageHeader title={title} crumbs={building ? [{ label: 'Buildings' }] : category ? [{ label: 'Categories' }] : []} />
 
       <div ref={scroller} className="@container min-h-0 flex-1 overflow-y-auto">
+        {/* Pull-to-refresh on phones: the gap opens as you pull, the arrow turns, then it spins */}
+        <div
+          aria-hidden={!ptr.refreshing}
+          className={cn('flex items-end justify-center overflow-hidden', !ptr.pull || ptr.refreshing ? 'transition-[height] duration-200' : '')}
+          style={{ height: ptr.pull }}
+        >
+          <span className="mb-2 flex size-8 items-center justify-center rounded-full border bg-card text-muted-foreground shadow-xs/5">
+            <RefreshCwIcon
+              className={cn('size-4', ptr.refreshing && 'animate-spin', ptr.ready && 'text-foreground')}
+              style={ptr.refreshing ? undefined : { rotate: `${ptr.pull * 4}deg` }}
+              aria-hidden="true"
+            />
+            {ptr.refreshing && <span className="sr-only" role="status">Refreshing</span>}
+          </span>
+        </div>
         <div className="mx-auto flex max-w-[1000px] justify-center gap-6 @5xl:px-4">
           <div className="min-h-full w-full max-w-[600px] min-w-0 @2xl:border-x">
             <NewIssuesPill count={fresh} onShow={showNew} />

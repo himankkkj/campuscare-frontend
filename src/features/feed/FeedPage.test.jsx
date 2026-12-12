@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RouterProvider, createMemoryRouter, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
@@ -70,6 +70,29 @@ describe('FeedPage', () => {
     await user.click(pill)
     expect(await screen.findByRole('article', { name: 'Fan broken' })).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByRole('button', { name: /new issue/ })).not.toBeInTheDocument())
+  })
+
+  test('pulling down at the top of the feed refreshes it (phones)', async () => {
+    renderFeed()
+    await screen.findByRole('article', { name: 'Loose wire' })
+    issues = [issue({ id: 9, code: 'CC-0009', title: 'Lift stuck' }), ...issues]
+    const scroller = screen.getByRole('article', { name: 'Loose wire' }).closest('.overflow-y-auto')
+    fireEvent.touchStart(scroller, { touches: [{ clientY: 100 }] })
+    fireEvent.touchMove(scroller, { touches: [{ clientY: 300 }] })
+    fireEvent.touchEnd(scroller)
+    expect(await screen.findByRole('status')).toHaveTextContent('Refreshing')
+    expect(await screen.findByRole('article', { name: 'Lift stuck' })).toBeInTheDocument()
+  })
+
+  test('a short pull does not refresh', async () => {
+    renderFeed()
+    await screen.findByRole('article', { name: 'Loose wire' })
+    const calls = api.mock.calls.length
+    const scroller = screen.getByRole('article', { name: 'Loose wire' }).closest('.overflow-y-auto')
+    fireEvent.touchStart(scroller, { touches: [{ clientY: 100 }] })
+    fireEvent.touchMove(scroller, { touches: [{ clientY: 140 }] })
+    fireEvent.touchEnd(scroller)
+    expect(api.mock.calls.length).toBe(calls)
   })
 
   test('sort tabs refetch with the chosen order', async () => {
