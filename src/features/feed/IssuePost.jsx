@@ -248,13 +248,16 @@ export function IssuePost({ issue, onVote, full = false }) {
         ) : (
           <Link
             to={`/issues/${issue.id}`}
-            className="text-pretty font-semibold leading-snug outline-none [overflow-wrap:anywhere] after:absolute after:inset-0 hover:underline focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
+            className="text-pretty font-semibold text-[17px] leading-snug tracking-tight outline-none [overflow-wrap:anywhere] after:absolute after:inset-0 hover:underline focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
           >
             {issue.title}
           </Link>
         )}
         {issue.description && (
-          <p className={cn('text-pretty leading-relaxed [overflow-wrap:anywhere]', !full && 'line-clamp-3')}>{issue.description}</p>
+          // Three levels, like Reddit: title big and bright, body smaller and softer, details smallest and grey.
+          <p className={cn('text-pretty text-foreground/80 leading-relaxed [overflow-wrap:anywhere]', full ? 'text-[15px]' : 'line-clamp-3 text-sm')}>
+            {issue.description}
+          </p>
         )}
         <p className="flex items-center gap-1.5 text-muted-foreground text-xs">
           <MapPinIcon className="size-3.5 shrink-0" aria-hidden="true" />
