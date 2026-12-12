@@ -190,8 +190,11 @@ function Building({ b, reload }) {
           onSave={(name) => send(`/admin/buildings/${b.id}`, 'PATCH', { name }, `Renamed to ${name}`, reload)}
         />
         {b.archived && <Removed />}
-        <span className="ms-auto hidden shrink-0 text-muted-foreground text-xs tabular-nums sm:block">
-          {live} {live === 1 ? 'spot' : 'spots'} · {issues(b.issues)}
+        {/* The spacer stays on phones (only its text hides) so the buttons keep to the right edge */}
+        <span className="ms-auto shrink-0 text-muted-foreground text-xs tabular-nums">
+          <span className="hidden sm:inline">
+            {live} {live === 1 ? 'spot' : 'spots'} · {issues(b.issues)}
+          </span>
         </span>
         {!b.archived && live > 0 && (
           <Button size="icon-xs" variant="ghost" aria-label={`Print QR stickers for ${b.name}`} render={<Link to={`/admin/stickers/${b.id}`} />}>

@@ -173,7 +173,9 @@ function Composer({ onSend, autoFocus = false }) {
         />
         <div className="flex items-center gap-2 px-2 pb-2">
           <span className="ps-1.5 text-muted-foreground text-xs tabular-nums">{text.length}/1000</span>
-          <span className="ms-auto hidden text-muted-foreground text-xs sm:inline">Shift + Enter for a new line</span>
+          <span className="ms-auto text-muted-foreground text-xs">
+            <span className="hidden sm:inline">Shift + Enter for a new line</span>
+          </span>
           <Button
             aria-label="Send comment"
             size="icon-sm"
