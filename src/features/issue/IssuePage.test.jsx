@@ -37,7 +37,7 @@ describe('IssuePage', () => {
       if (path === '/issues/1' && !opts) return Promise.resolve(issue)
       if (path === '/issues/1/comments')
         return Promise.resolve({ id: 10, body: JSON.parse(opts.body).body, created_at: new Date().toISOString(), author: 'Rahul', mine: true, is_admin: false })
-      if (path === '/issues/1/report') return Promise.resolve({ reported: true, hidden: false })
+      if (path === '/issues/1/report') return Promise.resolve({ reported: true })
       if (path === '/issues/1/upvote') return Promise.resolve({ voted: true, upvotes: 5 })
       return Promise.reject(new Error(`unexpected ${path}`))
     })
