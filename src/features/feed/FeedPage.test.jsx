@@ -157,4 +157,23 @@ describe('FeedPage', () => {
     await userEvent.click(within(post).getByRole('link', { name: /^Comment on "Loose wire"/ }))
     expect(await screen.findByText('Issue page, composer focused')).toBeInTheDocument()
   })
+
+  test('"Load more" fetches the next page by offset, appends it, dedupes, then disappears when exhausted', async () => {
+    const page1 = Array.from({ length: 50 }, (_, i) => issue({ id: i + 1, code: `CC-${i + 1}`, title: `Issue ${i + 1}` }))
+    const page2 = [issue({ id: 50, title: 'Issue 50' }), issue({ id: 51, code: 'CC-51', title: 'Issue 51' })] // id 50 overlaps -> deduped
+    api.mockImplementation((path, opts) => {
+      if (path.includes('offset=50')) return Promise.resolve(page2)
+      if (path.startsWith('/issues?')) return Promise.resolve(page1)
+      if (path === '/lookups/locations' || path === '/lookups/categories') return Promise.resolve([])
+      if (opts?.method === 'POST') return Promise.resolve({ voted: true, upvotes: 4 })
+      return Promise.reject(new Error(`unexpected ${path}`))
+    })
+    renderFeed()
+    const loadMore = await screen.findByRole('button', { name: 'Load more' })
+    await userEvent.click(loadMore)
+    expect(api).toHaveBeenCalledWith('/issues?sort=hot&limit=50&offset=50')
+    expect(await screen.findByRole('link', { name: 'Issue 51' })).toBeInTheDocument() // appended
+    expect(screen.getAllByRole('link', { name: 'Issue 50' })).toHaveLength(1) // not duplicated
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument()) // short page -> gone
+  })
 })

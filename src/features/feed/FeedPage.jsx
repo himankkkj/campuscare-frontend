@@ -217,6 +217,8 @@ export function FeedPage({ mine = false }) {
   }
   const path = `/issues?${query}`
   const ptr = usePullToRefresh(scroller, () => api(path).then((data) => feed.setData(data)))
+  const [exhaustedPath, setExhaustedPath] = useState(null) // the path whose last page came up short
+  const [loadingMore, setLoadingMore] = useState(false)
 
   const buildings = useApi('/lookups/locations').data
   const categories = useApi('/lookups/categories').data
@@ -266,6 +268,25 @@ export function FeedPage({ mine = false }) {
 
   const issues = feed.data ?? []
   const byDay = sort === 'new'
+
+  const PAGE = 50 // matches the server's default page size
+  const exhausted = exhaustedPath === path // reset for free when the sort/filter (and so the path) changes
+  const canLoadMore = issues.length > 0 && issues.length % PAGE === 0 && !exhausted
+  async function loadMore() {
+    setLoadingMore(true)
+    try {
+      const next = await api(`${path}&limit=${PAGE}&offset=${issues.length}`)
+      feed.setData((list) => {
+        const seen = new Set(list.map((i) => i.id))
+        return [...list, ...next.filter((i) => !seen.has(i.id))] // dedupe: a new post up top can shift the boundary
+      })
+      if (next.length < PAGE) setExhaustedPath(path) // a short page means that was the last one
+    } catch {
+      // transient; the button stays so the reader can try again
+    } finally {
+      setLoadingMore(false)
+    }
+  }
 
   return (
     <section aria-label={title} className="flex min-h-0 flex-1 flex-col">
@@ -354,6 +375,21 @@ export function FeedPage({ mine = false }) {
                   )
                 })}
               </div>
+
+              {canLoadMore && (
+                <div className="p-4">
+                  <Button variant="outline" className="w-full" onClick={loadMore} disabled={loadingMore}>
+                    {loadingMore ? (
+                      <>
+                        <RefreshCwIcon className="animate-spin" aria-hidden="true" />
+                        Loading…
+                      </>
+                    ) : (
+                      'Load more'
+                    )}
+                  </Button>
+                </div>
+              )}
             </div>
           </div>
 
