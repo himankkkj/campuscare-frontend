@@ -28,9 +28,19 @@ const DRAFT_KEY = 'campuscare:report-draft'
 const EMPTY = { buildingId: '', floor: '', spotId: '', categoryId: '', title: '', description: '', landmark: '', isAnonymous: false }
 const STEP_FIELDS = [['location', 'categoryId'], ['title'], []]
 
+// An abandoned draft (someone starts an anonymous complaint and leaves) shouldn't linger on a
+// shared device, so a draft expires 2 hours after its last edit.
+const DRAFT_TTL = 2 * 60 * 60 * 1000
+
 function loadDraft() {
   try {
-    return { ...EMPTY, ...JSON.parse(localStorage.getItem(DRAFT_KEY) ?? '{}') }
+    const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? '{}')
+    if (!saved.savedAt || Date.now() - saved.savedAt > DRAFT_TTL) {
+      localStorage.removeItem(DRAFT_KEY)
+      return EMPTY
+    }
+    const { savedAt: _savedAt, ...form } = saved
+    return { ...EMPTY, ...form }
   } catch {
     return EMPTY
   }
@@ -38,7 +48,7 @@ function loadDraft() {
 
 function saveDraft(value) {
   try {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify(value))
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...value, savedAt: Date.now() }))
   } catch {
     // storage blocked: the form still works, it just isn't remembered
   }

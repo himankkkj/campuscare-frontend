@@ -236,8 +236,18 @@ describe('ReportPage (step flow)', () => {
   })
 
   test('restores an unfinished draft', async () => {
-    localStorage.setItem('campuscare:report-draft', JSON.stringify({ title: 'Half-written report', buildingId: '2' }))
+    localStorage.setItem('campuscare:report-draft', JSON.stringify({ title: 'Half-written report', buildingId: '2', savedAt: Date.now() }))
     renderReport()
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Building' })).toHaveTextContent('CSE Block'))
+  })
+
+  test('discards a draft left untouched for hours (shared-device privacy)', async () => {
+    const threeHoursAgo = Date.now() - 3 * 60 * 60 * 1000
+    localStorage.setItem('campuscare:report-draft', JSON.stringify({ title: 'Old anonymous complaint', buildingId: '2', savedAt: threeHoursAgo }))
+    renderReport()
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Building' })).toBeInTheDocument())
+    expect(screen.getByRole('combobox', { name: 'Building' })).not.toHaveTextContent('CSE Block') // not restored
+    const stored = JSON.parse(localStorage.getItem('campuscare:report-draft') ?? '{}')
+    expect(stored.title ?? '').toBe('') // the sensitive text isn't kept
   })
 })
