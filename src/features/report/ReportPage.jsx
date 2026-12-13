@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input'
 import { SimpleSelect } from '@/components/ui/simple-select'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import { useAuth } from '@/features/auth/AuthProvider'
 import { PageHeader, PageTitle } from '@/features/shell/PageHeader'
 import { api } from '@/lib/api'
 import { floorLabel, timeAgo } from '@/lib/format'
@@ -199,6 +200,7 @@ export function ReportPage() {
   const sticker = params.get('spot')
   const [stickerNote, setStickerNote] = useState(null)
   const categories = useApi('/lookups/categories').data ?? []
+  const banned = Boolean(useAuth()?.profile?.banned) // suspended: can't post, so show a notice not the form
 
   useEffect(() => saveDraft(form), [form])
 
@@ -342,6 +344,23 @@ export function ReportPage() {
   }
 
   const where = building && spot ? [building.name, floorLabel(spot.floor), spot.name, form.landmark.trim()].filter(Boolean).join(' · ') : ''
+
+  if (banned) {
+    return (
+      <section aria-label="Report an issue" className="flex min-h-0 flex-1 flex-col">
+        <PageHeader title="Report an issue" />
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="mx-auto flex w-full max-w-xl flex-col px-4 py-8">
+            <Alert variant="warning">
+              <AlertDescription>
+                Your account is suspended, so you can't report new issues right now. You can still read everything on campus. Contact an admin if you think this is a mistake.
+              </AlertDescription>
+            </Alert>
+          </div>
+        </div>
+      </section>
+    )
+  }
 
   return (
     <section aria-label="Report an issue" className="flex min-h-0 flex-1 flex-col">

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { toastManager } from '@/components/ui/toast'
+import { useAuth } from '@/features/auth/AuthProvider'
 import { IssuePost } from '@/features/feed/IssuePost'
 import { Comments } from './Comments'
 import { STATUS } from '@/features/feed/status'
@@ -197,6 +198,7 @@ export function IssuePage() {
   const location = useLocation()
   const issue = useApi(`/issues/${id}`)
   const data = issue.data
+  const banned = Boolean(useAuth()?.profile?.banned) // suspended: read-only, so hide flag + comment box
 
   async function vote() {
     const result = await api(`/issues/${id}/upvote`, { method: 'POST' })
@@ -235,7 +237,7 @@ export function IssuePage() {
   return (
     <section aria-label={data?.title ?? 'Issue'} className="flex min-h-0 flex-1 flex-col">
       <PageHeader title={data ? data.code : 'Issue'} crumbs={[{ label: 'All issues', to: '/' }]}>
-        {data && !data.mine && (
+        {data && !data.mine && !banned && (
           <Menu>
             <MenuTrigger
               render={
@@ -311,7 +313,7 @@ export function IssuePage() {
         </div>
       </div>
 
-      {data && <Composer onSend={comment} autoFocus={Boolean(location.state?.comment)} />}
+      {data && !banned && <Composer onSend={comment} autoFocus={Boolean(location.state?.comment)} />}
     </section>
   )
 }

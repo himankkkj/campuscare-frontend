@@ -6,6 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { DitherAvatar } from '@/components/ui/dither-avatar'
+import { useAuth } from '@/features/auth/AuthProvider'
 import { floorLabel, timeAgo } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { STATUS, categoryTone } from './status'
@@ -93,12 +94,15 @@ export function VoteButton({ voted, upvotes, onVote, title, mine = false }) {
   // Your own report: the count shows but you can't add a vote (the API refuses too).
   // An old self-vote from before this rule can still be removed.
   const own = mine && !voted
+  // A suspended account is read-only; the server refuses the vote, so don't offer it.
+  const banned = Boolean(useAuth()?.profile?.banned)
+  const blocked = own || banned
   return (
     <button
       type="button"
       aria-pressed={own ? undefined : voted}
-      disabled={own}
-      title={own ? "You can't upvote your own report" : undefined}
+      disabled={blocked}
+      title={own ? "You can't upvote your own report" : banned ? 'Your account is suspended' : undefined}
       aria-label={`${own ? 'Your report' : voted ? 'Remove your vote from' : 'Me too: upvote'} "${title}", ${upvotes} ${upvotes === 1 ? 'vote' : 'votes'}`}
       onClick={() => {
         if (!voted && !reduce) setBursts((n) => n + 1)
@@ -108,6 +112,7 @@ export function VoteButton({ voted, upvotes, onVote, title, mine = false }) {
         'relative z-10 inline-flex h-8 cursor-pointer select-none items-center gap-1.5 rounded-full px-2 text-xs outline-none transition-[color,background-color,scale] duration-150 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.96] [@media(hover:hover)]:hover:bg-brand/12 [@media(hover:hover)]:hover:text-brand-ink',
         voted && 'font-medium text-brand-ink',
         own && 'cursor-default text-muted-foreground active:scale-100 [@media(hover:hover)]:hover:bg-transparent [@media(hover:hover)]:hover:text-muted-foreground',
+        banned && !own && 'cursor-not-allowed opacity-60',
       )}
     >
       <span className="relative grid size-[18px] place-items-center">

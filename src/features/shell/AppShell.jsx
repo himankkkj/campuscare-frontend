@@ -5,6 +5,7 @@ import { MotionConfig, motion } from 'motion/react'
 import { PlusIcon } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigation } from 'react-router'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Sheet, SheetPopup } from '@/components/ui/sheet'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -87,6 +88,15 @@ export function AppShell() {
         {navigation.state === 'loading' && (
           <div role="progressbar" aria-label="Loading page" className="absolute inset-x-0 top-0 z-20 h-0.5 overflow-hidden">
             <div className="h-full w-1/3 animate-[route-progress_1s_ease-in-out_infinite] rounded-full bg-brand motion-reduce:w-full motion-reduce:animate-none" />
+          </div>
+        )}
+        {profile.banned && (
+          <div className="px-4 pt-3">
+            <Alert variant="warning">
+              <AlertDescription>
+                Your account is suspended. You can still read everything, but you can't post, comment, vote, or flag. Contact an admin if you think this is a mistake.
+              </AlertDescription>
+            </Alert>
           </div>
         )}
         <Outlet context={{ openNav: () => setDrawer(true), collapsed, toggleCollapsed }} />
